@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FiArrowRight, FiBell, FiBookOpen, FiDownload, FiHelpCircle, FiX } from "react-icons/fi";
 import { useAuthSession } from "@/components/auth-session-provider";
@@ -8,7 +9,6 @@ import { notify } from "@/lib/notify";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const tour = [
-  { path: "/", selector: ".site-header nav", title: "Get around FUTO Life", body: "Use the top navigation to move between the campus, community, opportunities and the weekly leaderboard. On a phone, swipe the navigation row to see every destination." },
   { path: "/explore", selector: ".world", title: "Explore the campus", body: "Look around FUTO and move through the campus experience. On desktop, use WASD to move and the arrow keys to look around." },
   { path: "/explore", selector: ".dock-menu-toggle", title: "Find campus places", body: "Open Menu, then choose Campus directory to search lecture halls, services and other saved places." },
   { path: "/community/feed", selector: ".social-content", title: "Join the community", body: "Browse campus posts, react and comment. You can follow hashtags and tag friends with @." },
@@ -114,7 +114,7 @@ export function WelcomeGuide() {
   }
   return <>
     <div className="navigation-help">
-      {helpOpen && <div className="navigation-help-panel"><div><FiBookOpen/><b>Navigation help</b></div><p>Replay the guided tour or jump straight to a FUTO Life destination.</p><button className="navigation-help-replay" onClick={() => { setHelpOpen(false); setTourStep(0); }}><FiArrowRight/> Replay navigation tour</button><a href="/explore">Explore campus <span>↗</span></a><a href="/community">Community <span>↗</span></a><a href="/opportunities">Opportunities <span>↗</span></a><a href="/leaderboard">Weekly leaderboard <span>↗</span></a></div>}
+      {helpOpen && <div className="navigation-help-panel"><div><FiBookOpen/><b>Navigation help</b></div><p>Replay the guided tour or jump straight to a FUTO Life destination.</p><button className="navigation-help-replay" onClick={() => { setHelpOpen(false); setTourStep(0); }}><FiArrowRight/> Replay navigation tour</button><Link href="/explore">Explore campus <span>↗</span></Link><Link href="/community">Community <span>↗</span></Link><Link href="/opportunities">Opportunities <span>↗</span></Link><Link href="/leaderboard">Weekly leaderboard <span>↗</span></Link></div>}
       <button className="navigation-help-trigger" aria-expanded={helpOpen} aria-label={helpOpen ? "Close navigation help" : "Open navigation help"} onClick={() => setHelpOpen(open => !open)}><FiHelpCircle/><span>Help &amp; tour</span></button>
     </div>
     {installOpen && !installed && <div className="install-nudge-scrim"><section className="install-nudge-card" role="dialog" aria-modal="true" aria-labelledby="install-nudge-title"><button className="install-nudge-close" aria-label="Dismiss" onClick={() => { setInstallOpen(false); if (installKey) localStorage.setItem(installKey, "dismissed"); }}><FiX/></button><span className="install-nudge-icon"><FiDownload/></span><h2 id="install-nudge-title">Keep FUTO Life close</h2><p>Add FUTO Life to your home screen for quick access. You can also enable message and friend request notifications on this device.</p><div className="install-nudge-actions"><button className="primary" onClick={() => void installApp()}><FiDownload/>{installPrompt ? "Add to home screen" : "How to install"}</button>{notificationStatus !== "granted" && notificationStatus !== "unsupported" && <button className="secondary" onClick={() => void enableNotifications()}><FiBell/>Enable notifications</button>}</div><small>Notifications are optional and can be changed in browser settings.</small></section></div>}

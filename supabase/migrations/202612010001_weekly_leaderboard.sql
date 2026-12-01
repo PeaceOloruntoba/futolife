@@ -20,18 +20,35 @@ create table if not exists public.weekly_leaderboard_winners (
 alter table public.weekly_leaderboard_winners enable row level security;
 revoke all on public.weekly_leaderboard_winners from anon, authenticated;
 
+-- Referral rows are created during profile signup, where auth.uid() may be null.
+-- Attribute the contribution to the inviter explicitly.
+create or replace function public.audit_referral_contribution()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.insert_activity_log(new.referrer_id,'referral.created','referral',new.id::text,
+    jsonb_build_object('referred_id',new.referred_id),null);
+  return new;
+end;
+$$;
+revoke all on function public.audit_referral_contribution() from public, anon, authenticated;
+drop trigger if exists audit_activity on public.referrals;
+create trigger audit_referral_contribution after insert on public.referrals
+for each row execute function public.audit_referral_contribution();
+
 create or replace function public.get_weekly_leaderboard()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   local_now timestamp := now() at time zone 'Africa/Lagos';
-  cycle_start date;
+  v_cycle_start date;
+  v_featured_cycle date;
   next_reset timestamp;
   payout_at timestamp;
   result jsonb;
 begin
-  cycle_start := local_now::date - extract(dow from local_now)::integer;
-  next_reset := cycle_start + 7;
-  payout_at := cycle_start + 6 + time '23:50';
+  v_cycle_start := local_now::date - extract(dow from local_now)::integer;
+  next_reset := v_cycle_start + 7;
+  payout_at := v_cycle_start + 6 + time '23:50';
+  v_featured_cycle := case when local_now >= payout_at then v_cycle_start else v_cycle_start - 7 end;
 
   with activity_points as (
     select l.actor_id, l.action, l.created_at,
@@ -55,7 +72,7 @@ begin
       end as daily_cap,
       (l.created_at at time zone 'Africa/Lagos')::date as activity_day
     from public.activity_logs l
-    where l.created_at >= cycle_start::timestamp at time zone 'Africa/Lagos'
+    where l.created_at >= v_cycle_start::timestamp at time zone 'Africa/Lagos'
       and l.created_at < payout_at at time zone 'Africa/Lagos'
       and l.actor_id is not null
   ), capped_activity as (
@@ -84,10 +101,10 @@ begin
       'score',w.score,'reward',w.reward,'cycle_start',w.cycle_start
     ) order by w.rank),'[]'::jsonb) as rows
     from public.weekly_leaderboard_winners w
-    where w.cycle_start=(cycle_start - 7)
+    where w.cycle_start=v_featured_cycle
   )
   select jsonb_build_object(
-    'week_start',cycle_start,'payout_at',payout_at,'resets_at',next_reset,
+    'week_start',v_cycle_start,'payout_at',payout_at,'resets_at',next_reset,
     'leaderboard',current_rows.rows,'featured_winners',featured.rows
   ) into result from current_rows cross join featured;
 
@@ -99,21 +116,21 @@ create or replace function public.finalize_weekly_leaderboard()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
   local_now timestamp := now() at time zone 'Africa/Lagos';
-  cycle_start date;
-  payout_at timestamp;
+  v_cycle_start date;
+  v_payout_at timestamp;
   rewards integer[] := array[100,70,50,30,10];
   awarded integer := 0;
   winner record;
 begin
-  cycle_start := local_now::date - extract(dow from local_now)::integer;
-  payout_at := cycle_start + 6 + time '23:50';
-  if local_now < payout_at then
-    cycle_start := cycle_start - 7;
-    payout_at := cycle_start + 6 + time '23:50';
+  v_cycle_start := local_now::date - extract(dow from local_now)::integer;
+  v_payout_at := v_cycle_start + 6 + time '23:50';
+  if local_now < v_payout_at then
+    v_cycle_start := v_cycle_start - 7;
+    v_payout_at := v_cycle_start + 6 + time '23:50';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended('weekly-leaderboard:'||cycle_start::text,0));
-  if exists(select 1 from public.weekly_leaderboard_winners where weekly_leaderboard_winners.cycle_start=finalize_weekly_leaderboard.cycle_start) then
+  perform pg_advisory_xact_lock(hashtextextended('weekly-leaderboard:'||v_cycle_start::text,0));
+  if exists(select 1 from public.weekly_leaderboard_winners where weekly_leaderboard_winners.cycle_start=v_cycle_start) then
     return 0;
   end if;
 
@@ -126,8 +143,8 @@ begin
           when 'message.sent' then 20 when 'friend.request.accepted' then 5 when 'referral.created' then 1 else 0 end as daily_cap,
         (l.created_at at time zone 'Africa/Lagos')::date as activity_day
       from public.activity_logs l
-      where l.created_at >= cycle_start::timestamp at time zone 'Africa/Lagos'
-        and l.created_at < payout_at at time zone 'Africa/Lagos' and l.actor_id is not null
+      where l.created_at >= v_cycle_start::timestamp at time zone 'Africa/Lagos'
+        and l.created_at < v_payout_at at time zone 'Africa/Lagos' and l.actor_id is not null
     ), capped_activity as (
       select *,row_number() over(partition by actor_id,action,activity_day order by created_at,actor_id) as daily_position
       from activity_points where points>0
@@ -143,11 +160,11 @@ begin
     order by rank limit 5
   loop
     insert into public.weekly_leaderboard_winners(cycle_start,profile_id,rank,display_name,avatar_url,score,reward)
-      values(cycle_start,winner.id,winner.rank,winner.display_name,winner.avatar_url,winner.score,rewards[winner.rank]);
+      values(v_cycle_start,winner.id,winner.rank,winner.display_name,winner.avatar_url,winner.score,rewards[winner.rank]);
     insert into public.game_wallet_ledger(profile_id,coins_delta,xp_delta,entry_type,source_id,idempotency_key,metadata)
-      values(winner.id,rewards[winner.rank],0,'leaderboard_reward',cycle_start::text,
-        'leaderboard:'||cycle_start::text||':'||winner.rank,
-        jsonb_build_object('cycle_start',cycle_start,'rank',winner.rank,'score',winner.score));
+      values(winner.id,rewards[winner.rank],0,'leaderboard_reward',v_cycle_start::text,
+        'leaderboard:'||v_cycle_start::text||':'||winner.rank,
+        jsonb_build_object('cycle_start',v_cycle_start,'rank',winner.rank,'score',winner.score));
     awarded := awarded + 1;
   end loop;
   return awarded;

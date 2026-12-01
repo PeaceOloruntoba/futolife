@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiAward, FiClock, FiRefreshCw, FiTrendingUp } from "react-icons/fi";
 import { createClient } from "@/lib/supabase/browser";
 
-type Member = { rank: number; profile_id: string; display_name: string; avatar_url: string | null; score: number; reward: number; cycle_start?: string };
+type Member = { rank: number; profile_id: string; display_name: string; avatar_url: string | null; score: number; reward: number | null; cycle_start?: string };
 type BoardData = { week_start: string; payout_at: string; resets_at: string; leaderboard: Member[]; featured_winners: Member[] };
 const prizes = [100, 70, 50, 30, 10];
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(value));
+  const timestamp = value.match(/(?:Z|[+-]\d\d:\d\d)$/) ? value : value.replace(" ", "T") + (value.length === 10 ? "T00:00:00+01:00" : "+01:00");
+  return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(timestamp));
 }
 
 function MemberRow({ member, featured = false }: { member: Member; featured?: boolean }) {
@@ -19,7 +20,7 @@ function MemberRow({ member, featured = false }: { member: Member; featured?: bo
     {member.avatar_url ? <img className="leaderboard-avatar" src={member.avatar_url} alt=""/> : <span className="leaderboard-avatar leaderboard-avatar-fallback">{member.display_name.slice(0, 1).toUpperCase()}</span>}
     <span className="leaderboard-member-copy"><b>{member.display_name}</b>{featured && <small>Featured weekly contributor</small>}</span>
     <span className="leaderboard-points"><b>{member.score.toLocaleString()}</b><small>pts</small></span>
-    <span className="leaderboard-prize">{member.reward} FLN</span>
+    <span className="leaderboard-prize">{member.reward ? `${member.reward} FLN` : "—"}</span>
   </li>;
 }
 
