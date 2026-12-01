@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FiArrowRight, FiBell, FiBookOpen, FiDownload, FiHelpCircle, FiX } from "react-icons/fi";
@@ -32,6 +32,17 @@ export function WelcomeGuide() {
   const tourKey = userId ? `futolife:tour:${userId}` : null;
   const installKey = userId ? `futolife:install-nudge:${userId}` : null;
 
+  const installApp = useCallback(async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice.outcome === "accepted") { setInstalled(true); if (installKey) localStorage.setItem(installKey, "installed"); }
+      return;
+    }
+    notify("Use your browser menu and choose ‘Add to Home screen’ or ‘Install FUTO Life’.");
+  }, [installKey, installPrompt]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const rememberPrompt = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
@@ -40,16 +51,21 @@ export function WelcomeGuide() {
     window.addEventListener("beforeinstallprompt", rememberPrompt);
     window.addEventListener("appinstalled", rememberInstall);
     window.addEventListener("futolife-install-request", requestInstall);
-    if ("Notification" in window) setNotificationStatus(window.Notification.permission);
-    else setNotificationStatus("unsupported");
+    const notificationTimer = window.setTimeout(() => {
+      if ("Notification" in window) setNotificationStatus(window.Notification.permission);
+      else setNotificationStatus("unsupported");
+    }, 0);
     if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/notifications-sw.js").catch(() => {});
-    return () => { window.removeEventListener("beforeinstallprompt", rememberPrompt); window.removeEventListener("appinstalled", rememberInstall); window.removeEventListener("futolife-install-request", requestInstall); };
-  }, [installKey, installPrompt]);
+    return () => { window.clearTimeout(notificationTimer); window.removeEventListener("beforeinstallprompt", rememberPrompt); window.removeEventListener("appinstalled", rememberInstall); window.removeEventListener("futolife-install-request", requestInstall); };
+  }, [installApp, installKey, installPrompt]);
 
   useEffect(() => {
     if (status !== "signed-in" || !tourKey || startedRef.current) return;
     startedRef.current = true;
-    if (!localStorage.getItem(tourKey)) setTourStep(0);
+    if (!localStorage.getItem(tourKey)) {
+      const timer = window.setTimeout(() => setTourStep(0), 0);
+      return () => window.clearTimeout(timer);
+    }
   }, [status, tourKey]);
 
   useEffect(() => {
@@ -83,17 +99,6 @@ export function WelcomeGuide() {
     const step = tour[next];
     setTourStep(next);
     if (pathname !== step.path) router.push(step.path);
-  }
-
-  async function installApp() {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      setInstallPrompt(null);
-      if (choice.outcome === "accepted") { setInstalled(true); if (installKey) localStorage.setItem(installKey, "installed"); }
-      return;
-    }
-    notify("Use your browser menu and choose ‘Add to Home screen’ or ‘Install FUTO Life’.");
   }
 
   async function enableNotifications() {

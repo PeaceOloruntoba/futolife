@@ -37,7 +37,7 @@ export function Leaderboard() {
     else setBoard(data as BoardData);
     setLoading(false);
   }, [supabase]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { const timer = window.setTimeout(() => { void refresh(); }, 0); return () => window.clearTimeout(timer); }, [refresh]);
 
   const activeBoard = board?.leaderboard ?? [];
   const winners = board?.featured_winners ?? [];
