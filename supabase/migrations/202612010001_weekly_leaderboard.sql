@@ -3,7 +3,7 @@
 
 alter table public.game_wallet_ledger drop constraint if exists game_wallet_ledger_entry_type_check;
 alter table public.game_wallet_ledger add constraint game_wallet_ledger_entry_type_check
-  check (entry_type in ('challenge_reward','store_purchase','ride_ticket_use','admin_adjustment','leaderboard_reward'));
+  check (entry_type in ('challenge_reward','store_purchase','ride_ticket_use','admin_adjustment','referral_reward','leaderboard_reward'));
 
 create table if not exists public.weekly_leaderboard_winners (
   cycle_start date not null,
