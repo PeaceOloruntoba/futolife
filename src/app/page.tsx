@@ -1,7 +1,104 @@
 import Link from "next/link";
-import { FiAward } from "react-icons/fi";
+import { FiHeart, FiMapPin, FiMessageCircle } from "react-icons/fi";
 import { SiteFrame } from "@/components/site-frame";
+import styles from "./landing.module.css";
 
 export default function Home() {
-  return <SiteFrame><main className="landing-page"><section className="landing-hero"><div className="landing-copy"><div className="landing-kicker"><span className="live-dot"/> BUILT FOR FUTO, BY FUTO</div><h1>Your campus.<br/><em>Your people.</em><br/>Your story.</h1><p>Explore FUTO, find the places that matter, and meet the people who make campus feel like home.</p><div className="landing-actions"><Link className="landing-primary" href="/explore">Explore the campus <span>↗</span></Link><Link className="landing-secondary" href="/community">Visit the community</Link></div><div className="landing-note"><span>◉</span> Start exploring. Your FUTO journey starts here.</div></div><div className="landing-art"><img className="landing-gate-photo" src="/futo-main-gate.jpeg" alt="Main entrance gate of the Federal University of Technology, Owerri" fetchPriority="high"/><div className="art-marker"><span>⌖</span><b>FUTO</b><small>Federal University of Technology, Owerri</small></div><div className="art-caption">WELCOME TO FUTO</div></div></section><section className="landing-features"><article><span className="feature-icon">⌖</span><h2>Find your way</h2><p>Discover halls, departments, food spots and the places that make FUTO yours.</p></article><article><span className="feature-icon">♧</span><h2>Find your people</h2><p>Connect with friends, share campus moments and start conversations.</p></article><article><span className="feature-icon">✳</span><h2>Feel at home</h2><p>A campus experience designed to help freshers settle in and explore with confidence.</p></article></section><Link className="landing-leaderboard-callout" href="/leaderboard"><span className="landing-leaderboard-icon"><FiAward/></span><span><small>FUTO LIFE WEEKLY LEADERBOARD</small><b>Be one of this week’s top contributors</b><em>Earn up to 100 FLN and get featured every Saturday.</em></span><strong>View standings <i>↗</i></strong></Link><section className="landing-bottom-cta"><div><span className="landing-kicker">THE CAMPUS IS WAITING</span><h2>Come explore FUTO.</h2></div><Link className="landing-primary" href="/explore">Enter campus <span>↗</span></Link></section></main></SiteFrame>;
+  return (
+    <SiteFrame variant="landing">
+      <main className={styles.landing}>
+        <section className={styles.hero} aria-label="Welcome to FUTO Life">
+          <img
+            className={styles.campusScene}
+            src="/futo-campus-entrance.png"
+            alt="A view of the Federal University of Technology, Owerri entrance"
+            fetchPriority="high"
+          />
+          <div className={styles.heroStudents} aria-hidden="true">
+            <span className={styles.heroFemale}>
+              <img src="/futo-hero-female-body.png" alt="" />
+              <img src="/futo-hero-female-head.png" alt="" />
+            </span>
+            <span className={styles.heroMale}>
+              <img src="/futo-hero-male-body.png" alt="" />
+              <img src="/futo-hero-male-head.png" alt="" />
+            </span>
+          </div>
+          <div className={styles.heroContent}>
+            <h1>
+              Your campus.
+              <br />
+              Your people.
+              <br />
+              Your story.
+            </h1>
+            <div className={styles.heroPitch}>
+              <p>
+                Explore FUTO, find the places that matter, and meet the people
+                who make campus feel like home.
+              </p>
+              <div className={styles.actions}>
+                <Link className={styles.primaryAction} href="/explore">
+                  Explore the Campus
+                </Link>
+                <Link className={styles.secondaryAction} href="/community">
+                  Visit the Community
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section className={styles.features} aria-label="FUTO Life features">
+          <article className={styles.featureWay}>
+            <FiMapPin aria-hidden="true" />
+            <div>
+              <h2>Find your way</h2>
+              <p>
+                Discover halls, departments, food spots and the places that
+                make FUTO yours.
+              </p>
+            </div>
+          </article>
+          <article className={styles.featurePeople}>
+            <FiMessageCircle aria-hidden="true" />
+            <div>
+              <h2>Find your people</h2>
+              <p>
+                Connect with friends, share campus moments and start
+                conversations.
+              </p>
+            </div>
+          </article>
+          <article className={styles.featureHome}>
+            <FiHeart aria-hidden="true" />
+            <div>
+              <h2>Feel at home</h2>
+              <p>
+                A campus experience designed to help freshers settle in and
+                explore with confidence.
+              </p>
+            </div>
+          </article>
+        </section>
+        <section className={styles.callToAction}>
+          <div className={`${styles.ctaStudent} ${styles.ctaMale}`} aria-hidden="true">
+            <img src="/futo-cta-male-body.png" alt="" />
+            <img src="/futo-cta-male-head.png" alt="" />
+          </div>
+          <div className={styles.ctaCopy}>
+            <span>The campus is waiting</span>
+            <h2>Come explore FUTO.</h2>
+            <p>Find your place. Find your people. Make FUTO yours.</p>
+            <Link className={styles.primaryAction} href="/explore">
+              Enter Campus
+            </Link>
+          </div>
+          <div className={`${styles.ctaStudent} ${styles.ctaFemale}`} aria-hidden="true">
+            <img src="/futo-cta-female-body.png" alt="" />
+            <img src="/futo-cta-female-head.png" alt="" />
+          </div>
+        </section>
+      </main>
+    </SiteFrame>
+  );
 }
