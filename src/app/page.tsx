@@ -8,20 +8,22 @@ export default function Home() {
     <SiteFrame variant="landing">
       <main className={styles.landing}>
         <section className={styles.hero} aria-label="Welcome to FUTO Life">
-          <img
+          <Image
             className={styles.campusScene}
             src="/futo-campus-entrance.png"
             alt="A view of the Federal University of Technology, Owerri entrance"
+            width={1923}
+            height={920}
             fetchPriority="high"
           />
           <div className={styles.heroStudents} aria-hidden="true">
             <span className={styles.heroFemale}>
-              <img src="/futo-hero-female-body.png" alt="" />
-              <img src="/futo-hero-female-head.png" alt="" />
+              <Image src="/futo-hero-female-body.png" alt="" width={103} height={241} />
+              <Image src="/futo-hero-female-head.png" alt="" width={67} height={62} />
             </span>
             <span className={styles.heroMale}>
-              <img src="/futo-hero-male-body.png" alt="" />
-              <img src="/futo-hero-male-head.png" alt="" />
+              <Image src="/futo-hero-male-body.png" alt="" width={85} height={189} />
+              <Image src="/futo-hero-male-head.png" alt="" width={65} height={54} />
             </span>
           </div>
           <div className={styles.heroContent}>
@@ -103,8 +105,8 @@ export default function Home() {
         </section>
         <section className={styles.callToAction}>
           <div className={`${styles.ctaStudent} ${styles.ctaMale}`} aria-hidden="true">
-            <img src="/futo-cta-male-body.png" alt="" />
-            <img src="/futo-cta-male-head.png" alt="" />
+            <Image src="/futo-cta-male-body.png" alt="" width={402} height={386} />
+            <Image src="/futo-cta-male-head.png" alt="" width={154} height={192} />
           </div>
           <div className={styles.ctaCopy}>
             <span>The campus is waiting</span>
@@ -115,8 +117,8 @@ export default function Home() {
             </Link>
           </div>
           <div className={`${styles.ctaStudent} ${styles.ctaFemale}`} aria-hidden="true">
-            <img src="/futo-cta-female-body.png" alt="" />
-            <img src="/futo-cta-female-head.png" alt="" />
+            <Image src="/futo-cta-female-body.png" alt="" width={272} height={367} />
+            <Image src="/futo-cta-female-head.png" alt="" width={181} height={202} />
           </div>
         </section>
       </main>
