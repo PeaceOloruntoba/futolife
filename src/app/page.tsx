@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FiHeart, FiMapPin, FiMessageCircle } from "react-icons/fi";
+import Image from "next/image";
 import { SiteFrame } from "@/components/site-frame";
 import styles from "./landing.module.css";
 
@@ -50,7 +50,14 @@ export default function Home() {
         </section>
         <section className={styles.features} aria-label="FUTO Life features">
           <article className={styles.featureWay}>
-            <FiMapPin aria-hidden="true" />
+            <Image
+              className={styles.featureIcon}
+              src="/way-icon.png"
+              alt=""
+              aria-hidden="true"
+              width={37}
+              height={74}
+            />
             <div>
               <h2>Find your way</h2>
               <p>
@@ -60,7 +67,14 @@ export default function Home() {
             </div>
           </article>
           <article className={styles.featurePeople}>
-            <FiMessageCircle aria-hidden="true" />
+            <Image
+              className={styles.featureIcon}
+              src="/people-icon.png"
+              alt=""
+              aria-hidden="true"
+              width={90}
+              height={60}
+            />
             <div>
               <h2>Find your people</h2>
               <p>
@@ -70,7 +84,14 @@ export default function Home() {
             </div>
           </article>
           <article className={styles.featureHome}>
-            <FiHeart aria-hidden="true" />
+            <Image
+              className={styles.featureIcon}
+              src="/home-icon.png"
+              alt=""
+              aria-hidden="true"
+              width={75}
+              height={63}
+            />
             <div>
               <h2>Feel at home</h2>
               <p>
