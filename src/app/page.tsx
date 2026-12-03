@@ -14,6 +14,7 @@ export default function Home() {
             alt="A view of the Federal University of Technology, Owerri entrance"
             width={1923}
             height={920}
+            loading="eager"
             fetchPriority="high"
           />
           <div className={styles.heroStudents} aria-hidden="true">

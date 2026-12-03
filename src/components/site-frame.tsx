@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { NotificationCenter } from "@/components/notification-center";
 
@@ -6,10 +7,13 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link className="site-logo" href="/" aria-label="FUTO Life home">
-        <span className="site-logo-mark">F</span>
-        <span>
-          FUTO <b>LIFE</b>
-        </span>
+        <Image
+          className="site-logo-image"
+          src="/logo.png"
+          alt=""
+          width={65}
+          height={59}
+        />
       </Link>
       <nav aria-label="Main navigation">
         <Link href="/explore">Campus</Link>
@@ -29,12 +33,15 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="footer-top">
-        <Link className="site-logo" href="/">
-          <span className="site-logo-mark">F</span>
-          <span>
-            FUTO <b>LIFE</b>
-          </span>
-        </Link>
+      <Link className="site-logo" href="/" aria-label="FUTO Life home">
+        <Image
+          className="site-logo-image"
+          src="/logo.png"
+          alt=""
+          width={65}
+          height={59}
+        />
+      </Link>
         <p>Find your place. Find your people. Make FUTO yours.</p>
       </div>
       <div className="footer-bottom">
