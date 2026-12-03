@@ -19,6 +19,18 @@ export const viewport: Viewport = {
   themeColor: "#10120f",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="en"><body><AuthSessionProvider>{children}<WelcomeGuide/></AuthSessionProvider><SonnerProvider/></body></html>;
+export default function RootLayout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  return (
+    <html lang="en">
+      <body>
+        <AuthSessionProvider>
+          {children}
+          <WelcomeGuide />
+        </AuthSessionProvider>
+        <SonnerProvider />
+      </body>
+    </html>
+  );
 }
