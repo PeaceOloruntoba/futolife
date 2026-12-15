@@ -7,7 +7,9 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "seed:opportunities-admin": "node --env-file=.env scripts/seed-opportunities-admin.mjs"
+    "seed:opportunities-admin": "node --env-file=.env scripts/seed-opportunities-admin.mjs",
+    "email:campaign:preview": "node --env-file=.env scripts/send-returning-campaign.mjs",
+    "email:campaign:send": "node --env-file=.env scripts/send-returning-campaign.mjs --send"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

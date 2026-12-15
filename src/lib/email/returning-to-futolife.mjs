@@ -1,6 +1,6 @@
 const siteUrl = "https://futolife.app";
 
-function escapeHtml(value: string) {
+function escapeHtml(value) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -9,7 +9,7 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-export function returningToFutoLifeHtml(firstName: string) {
+export function returningToFutoLifeHtml(firstName) {
   const safeName = escapeHtml(firstName.trim() || "there");
 
   return `<!doctype html>
@@ -76,7 +76,7 @@ export function returningToFutoLifeHtml(firstName: string) {
 </html>`;
 }
 
-export function returningToFutoLifeText(firstName: string) {
+export function returningToFutoLifeText(firstName) {
   const name = firstName.trim() || "there";
   return `Hello ${name},\n\nIt's been a little while since you last visited FUTO Life, and we thought it was a good time to reach out.\n\nWe've been working behind the scenes, listening to feedback and making improvements to give you a better experience on the platform.\n\nWe're also preparing to introduce Study Together — a new way to connect with other FUTO students, create or join study groups, and make studying a more collaborative experience.\n\nThere's more happening on FUTO Life, and we'd love for you to be part of it. If you haven't visited in a while, take a moment to come back and see what's new.\n\nExplore FUTO Life: ${siteUrl}\n\nWe're building FUTO Life with students in mind, and your experience, feedback, and participation matter to us.\n\nSee you on campus!\nThe FUTO Life Team\n\nExplore your campus. Find your people. Make your story.`;
 }
