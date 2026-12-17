@@ -336,6 +336,13 @@
 .social-standalone .chat-empty-content .primary{min-width:180px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:12px}
 .social-standalone .chat-empty-icon{width:61px;height:61px;display:grid;place-items:center;border:1.5px solid #20372a;border-radius:19px;background:#f5c948;color:#20372a}
 .social-standalone .chat-empty-icon svg{width:20px;height:20px}
+.social-standalone .chat-empty-heading{display:block;width:100%;flex:none;padding:0;border:0;background:transparent;color:#20372a;text-align:left}
+.social-standalone .chat-empty-heading small,.social-standalone .chat-empty-foot{color:#30483a;font-size:10px;font-weight:850;letter-spacing:.13em}
+.social-standalone .chat-empty-heading h2{margin:16px 0 0;color:#20372a;font-size:27px;line-height:1.2}
+.social-standalone .chat-empty-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.social-standalone .chat-empty-center h2{margin:16px 0 4px;font-size:23px}
+.social-standalone .chat-empty-center p{margin:12px 0 4px}
+.social-standalone .chat-empty-foot{flex:none;margin-top:auto;font-size:11px;font-weight:500;letter-spacing:0;color:#625f53}
 .social-standalone .chat-first-message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
 .social-standalone .chat-first-message .chat-empty-icon{margin:0 auto}
 .campus-map-route{filter:drop-shadow(0 1px 2px #172d22)}
@@ -394,9 +401,20 @@
 @media(max-width:760px){
   .social-standalone .friends-layout{grid-template-columns:minmax(0,1fr)}
   .social-standalone .friends-layout>.requests-card,.social-standalone .friends-layout>.people-card:nth-child(2),.social-standalone .friends-layout>.people-card:nth-child(3){grid-column:auto;grid-row:auto}
-  .social-standalone .chat-empty-state .chat-main{min-height:0}
+  .social-standalone .chat-layout.chat-empty-state:not(.chat-full-layout) .chat-sidebar{display:none}
+  .social-standalone .chat-layout.chat-empty-state:not(.chat-full-layout) .chat-main{grid-column:1/-1;display:grid;min-height:0}
   .social-standalone .chat-empty-content{padding:18px}
-  .social-standalone .chat-empty-content h2{font-size:23px}
+  .social-standalone .chat-empty-heading h2{margin-top:16px;font-size:23px}
+  .social-standalone .chat-empty-center h2{font-size:22px}
+  .social-standalone .chat-empty-center p{max-width:300px;margin:12px 0 4px}
   .social-standalone .chat-first-message{position:relative;inset:auto;flex:1;min-height:0;padding:24px}
   .social-standalone .chat-first-message p{max-width:330px}
+}
+
+/* Match the supplied empty-inbox composition: the conversation panel stays beside its guide on desktop. */
+@media(min-width:761px){
+  .social-standalone.social-chat-screen .social-content:has(.chat-layout.chat-empty-state){grid-column:2;grid-row:2;height:min(576px,calc(100dvh - 192px));padding:24px;overflow:hidden}
+  .social-standalone .chat-layout.chat-empty-state:not(.chat-full-layout){height:100%;min-height:0;grid-template-columns:minmax(0,1fr);border:1.5px solid #20372a;border-radius:17px;background:#fff8e3;box-shadow:0 3px 0 #314638}
+  .social-standalone .chat-layout.chat-empty-state:not(.chat-full-layout) .chat-sidebar{display:none}
+  .social-standalone .chat-layout.chat-empty-state:not(.chat-full-layout) .chat-main{grid-column:1/-1;display:grid;min-height:0}
 }
