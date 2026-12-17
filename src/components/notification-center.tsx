@@ -9,7 +9,7 @@ import { notify } from "@/lib/notify";
 
 type NotificationRow = { id:string;actor_name:string;notification_type:"friend_request"|"friend_accepted"|"message";title:string;summary:string;target_path:string;created_at:string;read_at:string|null };
 
-export function NotificationCenter({ dock = false }: { dock?: boolean }) {
+export function NotificationCenter({ dock = false, pageLink = false }: { dock?: boolean; pageLink?: boolean }) {
   const supabase=useMemo(()=>createClient(),[]);
   const { status,userId }=useAuthSession();
   const router=useRouter();
@@ -109,7 +109,7 @@ export function NotificationCenter({ dock = false }: { dock?: boolean }) {
   }
 
   return <div className={`notification-root${dock?" notification-root-dock":""}`}>
-    <button className={dock?"dock-action notification-dock-button":"notification-trigger"} onClick={()=>{setOpen(value=>!value);if(!open)void load();}} aria-expanded={open} aria-label={`Notifications${unreadCount?`, ${unreadCount} unread`:""}`}>
+    <button className={dock?"dock-action notification-dock-button":"notification-trigger"} onClick={()=>{if(pageLink){router.push("/community/notifications");return;}setOpen(value=>!value);if(!open)void load();}} aria-expanded={open} aria-label={`Notifications${unreadCount?`, ${unreadCount} unread`:""}`}>
       <span className="notification-trigger-icon"><FiBell/>{unreadCount>0&&<i>{unreadCount>99?"99+":unreadCount}</i>}</span>
       {dock?<><span><b>Notifications</b><small>{unreadCount?`${unreadCount} unread`:`${items.length} recent`}</small></span><span className="dock-arrow">›</span></>:<span className="notification-trigger-label">Notifications</span>}
     </button>
