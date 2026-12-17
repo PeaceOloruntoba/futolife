@@ -478,7 +478,8 @@
   .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-map-panel>.campus-directory-head>.campus-map-search{display:none}
   .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-map-panel{min-height:0;flex:1;overflow:hidden}
   .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-directory-list{max-height:none;min-height:0;flex:1;scrollbar-width:none}
-  .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-directory-row{min-height:44px;padding:6px 9px}
+  .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-directory-list{gap:5px}
+  .campus-map-page:not(.search-miss):not(:has(.campus-map-place-title)) .campus-directory-row{min-height:42px;padding:5px 9px}
   .campus-map-desktop-footnote{display:none}
   .campus-map-mobile-footnote{display:inline}
   .campus-directory-list::-webkit-scrollbar{display:none}
