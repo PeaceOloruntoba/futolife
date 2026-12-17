@@ -259,7 +259,7 @@
 /* Campus directory and route preview */
 .campus-map-page{min-height:100dvh;background:#f0ead6;color:#20372a}
 .campus-map-header{height:78px;display:grid;grid-template-columns:170px minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 24px;border-bottom:1px solid #bcb69f}
-.campus-map-back{height:44px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #c3bea8;border-radius:11px;color:#20372a;text-decoration:none;font-size:13px;font-weight:650}
+.campus-map-back{height:44px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #c3bea8;border-radius:11px;background:transparent;color:#20372a;text-decoration:none;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .campus-map-back:hover{background:#f8f3e3;border-color:#20372a}
 .campus-map-header h1{margin:3px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em}
 .campus-map-kicker,.campus-map-count{font-size:10px;font-weight:850;letter-spacing:.14em;color:#30483a}
