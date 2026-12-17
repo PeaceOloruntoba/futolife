@@ -84,6 +84,15 @@ export function WelcomeGuide() {
   }, [status, tourKey]);
 
   useEffect(() => {
+    const handleTourRequest = () => {
+      startedRef.current = true;
+      setTourStep(0);
+    };
+    window.addEventListener("futolife-tour-request", handleTourRequest);
+    return () => window.removeEventListener("futolife-tour-request", handleTourRequest);
+  }, []);
+
+  useEffect(() => {
     if (status !== "signed-in" || !installKey || shownInstallRef.current || tourStep !== null) return;
     const existing = localStorage.getItem(installKey);
     if (existing === "installed" || existing === "dismissed") return;
