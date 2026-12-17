@@ -14,8 +14,8 @@ const categories = ["All", "Academic", "Hostels", "Landmarks"];
 const bounds = { west: 6.9778, east: 6.9982, south: 5.3794, north: 5.3942 };
 const w = 1000, h = 640;
 const illustratedRoads = [
-  "M-28 468 C115 441 202 382 292 331 S424 284 515 300 S651 327 697 267 S828 202 1030 164",
-  "M434 286 C455 358 462 422 494 463 S570 499 663 497 S853 456 1032 410",
+  "M-28 468 C115 441 202 382 292 331 S424 284 465 263 S580 270 650 273 S705 226 730 214 S850 160 1030 126",
+  "M457 262 C468 335 470 416 505 463 S575 497 663 497 S853 456 1032 410",
   "M316 -18 L284 132 L315 284 L291 342 L252 402 L364 494 L504 455",
   "M562 296 L568 187 L608 128 L681 145 L745 216 L698 280 L679 336 L702 418 L822 441 L930 386",
   "M499 299 L486 385 L559 429 L628 411 L650 329",
@@ -41,11 +41,11 @@ function project([lon, lat]: Position) {
   return [x, y] as const;
 }
 function mapAnchor(name: string): Position | null {
-  if (/main gate/i.test(name)) return [160, 410];
+  if (/main gate/i.test(name)) return [160, 376];
   if (/football roundabout/i.test(name)) return [732, 222];
-  if (/senate building/i.test(name)) return [640, 338];
-  if (/main library/i.test(name)) return [526, 210];
-  if (/seet complex/i.test(name)) return [435, 414];
+  if (/senate building/i.test(name)) return [640, 300];
+  if (/main library/i.test(name)) return [526, 230];
+  if (/seet complex/i.test(name)) return [435, 372];
   return null;
 }
 function nameMatch(a: string, b: string) { return a.toLowerCase().replace(/futo|the|building|complex|\s+/g, "").includes(b.toLowerCase().replace(/futo|the|building|complex|\s+/g, "")) || b.toLowerCase().replace(/futo|the|building|complex|\s+/g, "").includes(a.toLowerCase().replace(/futo|the|building|complex|\s+/g, "")); }
@@ -90,7 +90,7 @@ export function CampusMap() {
 
   function choose(place: MapPlace) { setSelected(place); setRouteOpen(false); }
   return <main className={`campus-map-page${searchMiss?" search-miss":""}`}>
-    <header className="campus-map-header"><Link href="/explore" className="campus-map-back"><FiArrowLeft/><span>Back to campus</span></Link><div><span className="campus-map-kicker">FUTO LIFE&nbsp; / &nbsp;WORLD NAVIGATION</span><h1>{selected?.name ?? "Campus navigation"}</h1></div><span className="campus-map-university">Federal University of Technology, Owerri</span></header>
+    <header className="campus-map-header"><Link href={selected||searchMiss?"/map":"/explore"} className="campus-map-back"><FiArrowLeft/><span>{selected||searchMiss?"Back to directory":"Back to campus"}</span></Link><div><span className="campus-map-kicker">FUTO LIFE&nbsp; / &nbsp;WORLD NAVIGATION</span><h1>{selected?.name ?? "Campus navigation"}</h1></div><span className="campus-map-university">Federal University of Technology, Owerri</span></header>
     <div className="campus-map-mobile-search"><label><FiSearch/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search buildings, hostels and places" aria-label="Search campus places"/>{query&&<button onClick={()=>setQuery("")} aria-label="Clear search"><FiX/></button>}</label></div>
     <div className={`campus-map-layout${routeOpen?" route-open":""}`}>
       <section className="campus-map-visual" aria-label="Provisional FUTO map">
@@ -102,9 +102,9 @@ export function CampusMap() {
           <path d="M-40 578 C148 520 279 559 410 584 S670 619 796 567 S966 520 1040 556" fill="none" stroke="#4e7969" strokeWidth="6" opacity=".9"/><path d="M-40 578 C148 520 279 559 410 584 S670 619 796 567 S966 520 1040 556" fill="none" stroke="#8aa99a" strokeWidth="1.5" opacity=".6"/>
           <g className="map-illustrated-roads">{illustratedRoads.map((path,i)=><g key={`illustrated-road-${i}`}><path d={path} fill="none" stroke="#172b20" strokeWidth={i<2?29:10} strokeLinecap="round" strokeLinejoin="round"/><path d={path} fill="none" stroke="#b8b8a1" strokeWidth={i<2?23:6} strokeLinecap="round" strokeLinejoin="round"/><path d={path} fill="none" stroke="#777e6b" strokeWidth={i<2?14:2.2} strokeLinecap="round" strokeLinejoin="round"/>{i<2&&<path d={path} fill="none" stroke="#e1dcc6" strokeWidth="1.6" strokeDasharray="10 11" strokeLinecap="round"/>}</g>)}</g>
           <g className="map-building-blocks">{buildingClusters.flatMap((cluster,clusterIndex)=>cluster.map(([x,y],i)=><rect key={`block-${clusterIndex}-${i}`} x={x} y={y} width={i%3===1?18:16} height={i%2?10:12} rx="1.5" transform={`rotate(${(i%4-1)*6} ${x+8} ${y+5})`} fill={i%2?"#82917a":"#b6a68d"} stroke="#334638" strokeWidth="2"/>))}</g>
-          <g transform="translate(778 428) rotate(11)"><rect width="84" height="68" rx="12" fill="#586f48" stroke="#91a77a" strokeWidth="2"/><rect x="8" y="8" width="68" height="52" rx="7" fill="none" stroke="#a9b894" strokeWidth="1.5"/><path d="M42 8V60M8 34H76M42 27a7 7 0 1 0 0 14a7 7 0 1 0 0-14" fill="none" stroke="#a9b894" strokeWidth="1.3"/></g>
-          <text x="92" y="188" className="map-land-label">CAMPUS WOODLAND</text><text x="744" y="570" className="map-land-label">RECREATION GROUNDS</text>
-          <g className="campus-map-you"><circle cx="238" cy="332" r="8" fill="#8ed5a7" stroke="#20372a" strokeWidth="3"/><text x="252" y="350">You</text></g>
+          <g transform="translate(778 380) rotate(11)"><rect width="84" height="68" rx="12" fill="#586f48" stroke="#91a77a" strokeWidth="2"/><rect x="8" y="8" width="68" height="52" rx="7" fill="none" stroke="#a9b894" strokeWidth="1.5"/><path d="M42 8V60M8 34H76M42 27a7 7 0 1 0 0 14a7 7 0 1 0 0-14" fill="none" stroke="#a9b894" strokeWidth="1.3"/></g>
+          <text x="96" y="150" className="map-land-label">CAMPUS WOODLAND</text><text x="735" y="500" className="map-land-label">RECREATION GROUNDS</text>
+          <g className="campus-map-you"><circle cx="238" cy="340" r="8" fill="#8ed5a7" stroke="#20372a" strokeWidth="3"/><text x="252" y="358">You</text></g>
           {places.filter(place=>place.point&&mapAnchor(place.name)).map((place,i)=>{const [x,y]=mapAnchor(place.name)!; return <g key={`${place.name}-${i}`} className={`campus-map-pin${selected?.name===place.name?" selected":""}`} onClick={()=>choose(place)} role="button" tabIndex={0} aria-label={`Select ${place.name}`} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(place);}}}><circle cx={x} cy={y} r={selected?.name===place.name?11:8} fill={selected?.name===place.name?"#f5c943":/main library/i.test(place.name)?"#f5c943":"#eef0dc"} stroke="#20372a" strokeWidth="3"/><text x={x+15} y={y+5}>{place.name.replace(/^FUTO\s+/i,"")}</text></g>})}
           {routeOpen&&previewPoints.length>1&&<polyline className="campus-map-route" points={previewPoints.map(point=>point.join(",")).join(" ")} fill="none" stroke="#f5c943" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>}
         </svg>
