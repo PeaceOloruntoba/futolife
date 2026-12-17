@@ -143,8 +143,8 @@ export function WelcomeGuide() {
     return (
       <div className="welcome-guide-scrim">
         <section className="welcome-guide-card" role="dialog" aria-modal="true" aria-labelledby="welcome-guide-title">
-          <div className={`welcome-guide-preview welcome-guide-preview-${step.preview}`} aria-hidden="true">
-            <div className="welcome-guide-map-art" />
+          <div className={`welcome-guide-preview welcome-guide-preview-${step.preview}`}>
+            <div className="welcome-guide-map-art" aria-hidden="true" />
             <span className="welcome-guide-brand">FUTO LIFE / TOUR</span>
             <button className="welcome-guide-close" onClick={finishTour} aria-label="Close tour"><FiX /></button>
             <div className="welcome-guide-step-label">
