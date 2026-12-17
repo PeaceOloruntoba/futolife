@@ -67,6 +67,11 @@
   display: none !important;
 }
 
+#rt #mapb,
+#rt #ppl {
+  display: none !important;
+}
+
 #joy {
   border-radius: 26px;
   background: rgba(20, 42, 32, 0.52);

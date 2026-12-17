@@ -27,13 +27,13 @@
 }
 
 .experience-dock {
-  top: 84px;
+  top: 108px;
   right: 24px;
   bottom: auto;
   width: min(292px, calc(100vw - 48px));
-  max-height: calc(100dvh - 176px);
-  gap: 10px;
-  padding: 16px;
+  max-height: calc(100dvh - 200px);
+  gap: 7px;
+  padding: 14px;
   border: 1px solid #20372a;
   border-radius: 19px;
   background: #fff7df;
@@ -42,7 +42,7 @@
 }
 
 .dock-heading {
-  padding: 2px 2px 11px;
+  padding: 2px 2px 8px;
   border-color: #d7d0b9;
 }
 
@@ -61,8 +61,31 @@
   gap: 6px;
 }
 
+.dock-action-primary {
+  border-color: #20372a;
+  background: #f5c948;
+}
+
+.dock-action-primary:hover {
+  background: #ffda64;
+}
+
+.dock-shortcut {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #20372a;
+  border-radius: 6px;
+  background: #fff7df;
+  color: #20372a;
+  font-size: 10px;
+  font-weight: 800;
+}
+
 .dock-action {
-  min-height: 44px;
+  min-height: 42px;
   gap: 9px;
   padding: 7px 9px;
   border: 1px solid #d0c8b0;
@@ -121,6 +144,73 @@
 .dock-directory .loc-meta,
 .dock-directory .locations-note {
   color: #65705f;
+}
+
+.dock-more {
+  border-top: 1px solid #d7d0b9;
+  padding-top: 8px;
+}
+
+.dock-more summary {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
+  color: #52634d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  list-style: none;
+}
+
+.dock-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.dock-more[open] summary {
+  margin-bottom: 6px;
+}
+
+.dock-more-list {
+  display: grid;
+  gap: 5px;
+  max-height: 35dvh;
+  overflow: auto;
+}
+
+.dock-more-list .dock-action {
+  min-height: 40px;
+}
+
+.explorer-dock-status {
+  margin-top: auto;
+  padding: 8px 2px 0;
+  border-top: 1px solid #d7d0b9;
+}
+
+.explorer-dock-status > span {
+  color: #52634d;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.15em;
+}
+
+.explorer-dock-status p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: #20372a;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.explorer-dock-status i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #20372a;
 }
 
 .dock-controls {
@@ -286,9 +376,10 @@
   .campus-brand {
     top: 10px;
     left: 10px;
+    width: 130px;
     min-height: 44px;
     padding: 6px 9px;
-    gap: 7px;
+    gap: 8px;
     border-radius: 12px;
   }
 
@@ -298,7 +389,8 @@
   }
 
   .campus-brand b {
-    font-size: 10px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 
   .campus-brand small {
