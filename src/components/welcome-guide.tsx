@@ -23,8 +23,8 @@ import { notify } from "@/lib/notify";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const tour = [
-  { path: "/explore", selector: ".campus-brand", label: "CAMERA", icon: FiCamera, preview: "campus", title: "See campus your way", body: "Switch between first-person and third-person views without leaving Explore." },
-  { path: "/explore", selector: ".campus-brand", label: "NAVIGATION", icon: FiMap, preview: "map", title: "Find your next stop", body: "Search the campus directory, locate a place on the map and preview a route in one view." },
+  { path: "/explore", selector: "#cam-first", label: "CAMERA", icon: FiCamera, preview: "campus", title: "See campus your way", body: "Switch between first-person and third-person views without leaving Explore." },
+  { path: "/explore", selector: ".dock-action-primary", label: "NAVIGATION", icon: FiMap, preview: "map", title: "Find your next stop", body: "Search the campus directory, locate a place on the map and preview a route in one view." },
   { path: "/explore", selector: ".world", label: "MOVEMENT", icon: FiMove, preview: "campus", title: "Move on your terms", body: "Use WASD on desktop or the on-screen controls on mobile to move around campus. Drag to look around." },
   { path: "/community/feed", selector: ".social-content", label: "COMMUNITY", icon: FiUsers, preview: "community", title: "Join the community", body: "Browse campus posts, react and comment. You can follow hashtags and tag friends with @." },
   { path: "/community/messages", selector: ".chat-sidebar", label: "MESSAGES", icon: FiMessageCircle, preview: "community", title: "Open your conversations", body: "Your newest conversations appear first. You can message friends and create group chats from here." },
@@ -101,16 +101,32 @@ export function WelcomeGuide() {
   }, [installKey, status, tourStep]);
 
   useEffect(() => {
-    document.querySelectorAll(".tour-highlight").forEach(node => node.classList.remove("tour-highlight"));
+    const clearHighlights = () => {
+      document.querySelectorAll(".tour-highlight").forEach(node => node.classList.remove("tour-highlight"));
+      document.querySelector<HTMLIFrameElement>(".world")
+        ?.contentDocument?.querySelectorAll(".tour-highlight")
+        .forEach(node => node.classList.remove("tour-highlight"));
+    };
+    clearHighlights();
     if (tourStep === null) return;
     const step = tour[tourStep];
     if (!step || pathname !== step.path) return;
-    const timer = window.setTimeout(() => document.querySelector(step.selector)?.classList.add("tour-highlight"), 250);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      const target = document.querySelector(step.selector)
+        ?? document.querySelector<HTMLIFrameElement>(".world")?.contentDocument?.querySelector(step.selector);
+      target?.classList.add("tour-highlight");
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      clearHighlights();
+    };
   }, [pathname, tourStep]);
 
   function finishTour() {
     document.querySelectorAll(".tour-highlight").forEach(node => node.classList.remove("tour-highlight"));
+    document.querySelector<HTMLIFrameElement>(".world")
+      ?.contentDocument?.querySelectorAll(".tour-highlight")
+      .forEach(node => node.classList.remove("tour-highlight"));
     if (tourKey) localStorage.setItem(tourKey, "done");
     setTourStep(null);
   }

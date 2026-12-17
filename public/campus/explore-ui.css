@@ -89,6 +89,14 @@
   box-shadow: 0 4px 12px #06120b66;
 }
 
+.tour-highlight {
+  position: relative !important;
+  z-index: 1199 !important;
+  outline: 3px solid #f5c948 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px #f5c94855 !important;
+}
+
 @media (max-width: 899px) {
   #rt {
     top: 10px;
