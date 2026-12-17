@@ -23,8 +23,8 @@ import { notify } from "@/lib/notify";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const tour = [
-  { path: "/explore", selector: "#cam-first", label: "CAMERA", icon: FiCamera, preview: "campus", title: "See campus your way", body: "Switch between first-person and third-person views without leaving Explore." },
-  { path: "/explore", selector: "#mapb", label: "NAVIGATION", icon: FiMap, preview: "map", title: "Find your next stop", body: "Search the campus directory, locate a place on the map and preview a route in one view." },
+  { path: "/explore", selector: ".campus-brand", label: "CAMERA", icon: FiCamera, preview: "campus", title: "See campus your way", body: "Switch between first-person and third-person views without leaving Explore." },
+  { path: "/explore", selector: ".campus-brand", label: "NAVIGATION", icon: FiMap, preview: "map", title: "Find your next stop", body: "Search the campus directory, locate a place on the map and preview a route in one view." },
   { path: "/explore", selector: ".world", label: "MOVEMENT", icon: FiMove, preview: "campus", title: "Move on your terms", body: "Use WASD on desktop or the on-screen controls on mobile to move around campus. Drag to look around." },
   { path: "/community/feed", selector: ".social-content", label: "COMMUNITY", icon: FiUsers, preview: "community", title: "Join the community", body: "Browse campus posts, react and comment. You can follow hashtags and tag friends with @." },
   { path: "/community/messages", selector: ".chat-sidebar", label: "MESSAGES", icon: FiMessageCircle, preview: "community", title: "Open your conversations", body: "Your newest conversations appear first. You can message friends and create group chats from here." },
@@ -135,7 +135,7 @@ export function WelcomeGuide() {
       <div className="welcome-guide-scrim">
         <section className="welcome-guide-card" role="dialog" aria-modal="true" aria-labelledby="welcome-guide-title">
           <div className={`welcome-guide-preview welcome-guide-preview-${step.preview}`} aria-hidden="true">
-            <div className="welcome-guide-preview-map" />
+            <div className="welcome-guide-map-art" />
             <span className="welcome-guide-brand">FUTO LIFE / TOUR</span>
             <button className="welcome-guide-close" onClick={finishTour} aria-label="Close tour"><FiX /></button>
             <div className="welcome-guide-step-label">

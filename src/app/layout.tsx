@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./tour.css";
 import { SonnerProvider } from "@/components/sonner-provider";
 import { AuthSessionProvider } from "@/components/auth-session-provider";
 import { WelcomeGuide } from "@/components/welcome-guide";
