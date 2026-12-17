@@ -3,18 +3,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FiArrowRight, FiBell, FiBookOpen, FiDownload, FiHelpCircle, FiX } from "react-icons/fi";
+import {
+  FiArrowRight,
+  FiAward,
+  FiBell,
+  FiBookOpen,
+  FiCamera,
+  FiDownload,
+  FiHelpCircle,
+  FiMap,
+  FiMessageCircle,
+  FiMove,
+  FiUser,
+  FiUsers,
+  FiX,
+} from "react-icons/fi";
 import { useAuthSession } from "@/components/auth-session-provider";
 import { notify } from "@/lib/notify";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const tour = [
-  { path: "/explore", selector: ".world", title: "Explore the campus", body: "Look around FUTO and move through the campus experience. On desktop, use WASD to move and the arrow keys to look around." },
-  { path: "/explore", selector: ".dock-menu-toggle", title: "Find campus places", body: "Open Menu, then choose Campus directory to search lecture halls, services and other saved places." },
-  { path: "/community/feed", selector: ".social-content", title: "Join the community", body: "Browse campus posts, react and comment. You can follow hashtags and tag friends with @." },
-  { path: "/community/messages", selector: ".chat-sidebar", title: "Open your conversations", body: "Your newest conversations appear first. You can message friends and create group chats from here." },
-  { path: "/community/profile", selector: ".social-content", title: "Set up your profile", body: "Add a profile photo and details so friends can recognize you around FUTO Life." },
-  { path: "/leaderboard", selector: ".leaderboard-overview", title: "See the weekly leaderboard", body: "Helpful posts, comments and positive connections earn points. The top five earn up to 100 FLN and are featured every Saturday at 23:50 WAT." },
+  { path: "/explore", selector: "#cam-first", label: "CAMERA", icon: FiCamera, preview: "campus", title: "See campus your way", body: "Switch between first-person and third-person views without leaving Explore." },
+  { path: "/explore", selector: "#mapb", label: "NAVIGATION", icon: FiMap, preview: "map", title: "Find your next stop", body: "Search the campus directory, locate a place on the map and preview a route in one view." },
+  { path: "/explore", selector: ".world", label: "MOVEMENT", icon: FiMove, preview: "campus", title: "Move on your terms", body: "Use WASD on desktop or the on-screen controls on mobile to move around campus. Drag to look around." },
+  { path: "/community/feed", selector: ".social-content", label: "COMMUNITY", icon: FiUsers, preview: "community", title: "Join the community", body: "Browse campus posts, react and comment. You can follow hashtags and tag friends with @." },
+  { path: "/community/messages", selector: ".chat-sidebar", label: "MESSAGES", icon: FiMessageCircle, preview: "community", title: "Open your conversations", body: "Your newest conversations appear first. You can message friends and create group chats from here." },
+  { path: "/community/profile", selector: ".social-content", label: "PROFILE", icon: FiUser, preview: "community", title: "Set up your profile", body: "Add a profile photo and details so friends can recognize you around FUTO Life." },
+  { path: "/leaderboard", selector: ".leaderboard-overview", label: "LEADERBOARD", icon: FiAward, preview: "community", title: "See the weekly leaderboard", body: "Helpful posts, comments and positive connections earn points. The top five earn up to 100 FLN and are featured every Saturday at 23:50 WAT." },
 ];
 
 export function WelcomeGuide() {
@@ -115,10 +130,46 @@ export function WelcomeGuide() {
   if (status !== "signed-in") return null;
   if (tourStep !== null) {
     const step = tour[tourStep];
-    return <div className="welcome-guide-scrim"><section className="welcome-guide-card" role="dialog" aria-modal="true" aria-labelledby="welcome-guide-title"><div className="welcome-guide-progress">FUTO LIFE TOUR · {tourStep + 1} OF {tour.length}</div><h2 id="welcome-guide-title">{step.title}</h2><p>{step.body}</p><div className="welcome-guide-actions"><button className="secondary" onClick={finishTour}>Skip tutorial</button>{tourStep > 0 && <button className="secondary" onClick={() => moveTour(-1)}>Back</button>}<button className="primary" onClick={() => moveTour(1)}>{tourStep === tour.length - 1 ? "Finish" : "Next"}<FiArrowRight/></button></div></section></div>;
+    const StepIcon = step.icon;
+    return (
+      <div className="welcome-guide-scrim">
+        <section className="welcome-guide-card" role="dialog" aria-modal="true" aria-labelledby="welcome-guide-title">
+          <div className={`welcome-guide-preview welcome-guide-preview-${step.preview}`} aria-hidden="true">
+            <div className="welcome-guide-preview-map" />
+            <span className="welcome-guide-brand">FUTO LIFE / TOUR</span>
+            <button className="welcome-guide-close" onClick={finishTour} aria-label="Close tour"><FiX /></button>
+            <div className="welcome-guide-step-label">
+              <span className="welcome-guide-step-icon"><StepIcon /></span>
+              <span><b>{String(tourStep + 1).padStart(2, "0")} / {step.label}</b><small>QUICK START GUIDE</small></span>
+            </div>
+          </div>
+          <div className="welcome-guide-content">
+            <h2 id="welcome-guide-title">{step.title}</h2>
+            <p>{step.body}</p>
+            <div className="welcome-guide-pagination" aria-label={`Step ${tourStep + 1} of ${tour.length}`}>
+              <div className="welcome-guide-dots">
+                {tour.map((item, index) => (
+                  <span key={item.label} className={index === tourStep ? "active" : ""} />
+                ))}
+              </div>
+              <span>{String(tourStep + 1).padStart(2, "0")} / {String(tour.length).padStart(2, "0")}</span>
+            </div>
+            <div className="welcome-guide-actions">
+              {tourStep === 0
+                ? <button className="welcome-guide-skip" onClick={finishTour}>Skip tour</button>
+                : <button className="welcome-guide-back" onClick={() => moveTour(-1)}>Back</button>}
+              <button className="welcome-guide-next" onClick={() => moveTour(1)}>
+                {tourStep === tour.length - 1 ? "Start exploring" : "Next"}
+                <FiArrowRight />
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
   }
   return <>
-    <div className="navigation-help">
+    <div className={`navigation-help${pathname === "/explore" ? " is-explore" : ""}`}>
       {helpOpen && <div className="navigation-help-panel"><div><FiBookOpen/><b>Navigation help</b></div><p>Replay the guided tour or jump straight to a FUTO Life destination.</p><button className="navigation-help-replay" onClick={() => { setHelpOpen(false); setTourStep(0); }}><FiArrowRight/> Replay navigation tour</button><Link href="/explore">Explore campus <span>↗</span></Link><Link href="/community">Community <span>↗</span></Link><Link href="/opportunities">Opportunities <span>↗</span></Link><Link href="/leaderboard">Weekly leaderboard <span>↗</span></Link></div>}
       <button className="navigation-help-trigger" aria-expanded={helpOpen} aria-label={helpOpen ? "Close navigation help" : "Open navigation help"} onClick={() => setHelpOpen(open => !open)}><FiHelpCircle/><span>Help &amp; tour</span></button>
     </div>
