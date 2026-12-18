@@ -1,7 +1,22 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { PagePlaceholder } from "@/components/page-placeholder";
 import { SiteFrame } from "@/components/site-frame";
-import { createClient } from "@/lib/supabase/server";
-export const dynamic="force-dynamic";
-export const metadata:Metadata={title:"Guides & stories | FUTO Life",description:"Opportunity briefs, application guides, career advice and stories from the FUTO Life editorial desk."};
-export default async function ArticlesPage(){const supabase=await createClient();const {data}=supabase?await supabase.from("articles").select("id,title,slug,excerpt,section,author_name,published_at,cover_image_url,featured").eq("status","published").order("featured",{ascending:false}).order("published_at",{ascending:false}):{data:[]};const items=data??[];return <SiteFrame><main className="articles-page"><header className="article-hero"><span className="opp-kicker">THE FUTO LIFE EDIT</span><h1>Ideas for what<br/><em>comes next.</em></h1><p>Application guides, career development and stories from students and alumni.</p></header><div className="article-grid">{items.map((article,index)=><article className={index===0?"article-card article-featured":"article-card"} key={article.id}>{article.cover_image_url&&<img src={article.cover_image_url} alt=""/>}<div><span>{article.section} · {article.author_name}</span><h2><Link href={`/articles/${article.slug}`}>{article.title}</Link></h2><p>{article.excerpt}</p><Link className="article-read" href={`/articles/${article.slug}`}>Read story ↗</Link></div></article>)}{!items.length&&<div className="opp-empty">Our editorial team is preparing the first stories.</div>}</div><p className="article-submit-cta">Have a helpful guide or a student story? <Link href="/opportunities/submit">Send it for review ↗</Link></p></main></SiteFrame>}
+import { createPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata = createPageMetadata(
+  "Guides and stories",
+  "Application guides, career development, and stories from FUTO students and alumni.",
+  "/articles",
+);
+
+export default function ArticlesPage() {
+  return (
+    <SiteFrame>
+      <PagePlaceholder
+        eyebrow="THE FUTO LIFE EDIT"
+        title="Ideas for what comes next."
+        description="Application guides, career advice, and stories from students and alumni will live here."
+        links={[{ href: "/opportunities", label: "Browse opportunities" }]}
+      />
+    </SiteFrame>
+  );
+}

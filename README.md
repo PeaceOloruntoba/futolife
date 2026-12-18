@@ -1,6 +1,12 @@
 # FUTO Life
 
-Mobile-first virtual FUTO campus. Next.js provides a public landing page, a campus explorer at `/explore`, a full community page at `/community`, and protected admin tools. The explorer wraps the supplied Three.js proof of concept; Supabase provides Postgres, authentication, storage and realtime messages.
+## Redesign status
+
+The current UI is a local redesign scaffold: page routes are placeholders while the new screens and user flows are being defined. The existing API routes, Supabase helpers, admin role checks, and database migrations have been preserved without schema changes. Do not deploy this scaffold or apply migrations as part of the redesign.
+
+The public shell is in `src/app`, reusable layout and placeholder components are in `src/components`, and shared SEO metadata helpers are in `src/lib/seo`. Existing feature flows must be reconnected to these routes before release.
+
+FUTO Life is a mobile-first campus discovery and community platform. The previous application used Next.js and Supabase for its public pages, campus explorer, community tools, opportunities, and protected admin workspace. The product and backend requirements are captured in this repository's handoff documents and Supabase migrations.
 
 ## Local setup
 
@@ -28,7 +34,9 @@ Mobile-first virtual FUTO campus. Next.js provides a public landing page, a camp
 
 6. Start the app with `npm run dev` and open `http://localhost:3000`.
 
-## First release scope
+## Previous application scope
+
+The following describes the implementation before the redesign scaffold; these UI features are not active in the current local app.
 
 - Public landing page with a responsive footer and Privacy/Terms pages.
 - 3D campus prototype at `/campus/index.html`, embedded at `/explore`, with a labeled collapsible menu and responsive mobile drawer.
@@ -56,3 +64,5 @@ Account creation accepts any email address and requests email confirmation. In S
 The confirmed account for `admin@futolife.com` receives the admin role automatically from the admin migration. Create that account through the normal sign-up flow, verify its mailbox, and choose a private, unique password in Supabase Auth. The app does not contain a default admin password. Admin role checks and campus write permissions are enforced by Supabase row-level security, not just by hiding the dashboard link.
 
 Before accepting student sign-ups, configure custom SMTP in Supabase Auth. Supabase's default mail service is restricted to project-team email addresses and low-volume testing; it is not suitable for a campus launch. See the [Supabase custom SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
+
+
