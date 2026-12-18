@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SignupFields } from "@/components/auth/signup-fields";
 
 export function AccountForm({ mode }: { mode: "login" | "signup" }) {
   const [notice, setNotice] = useState("");
@@ -17,6 +18,7 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
       <form className="auth-form" onSubmit={(event) => { event.preventDefault(); setNotice("Account access is not connected yet."); }}>
         <label>Email<input type="email" placeholder="you@example.com" autoComplete="email" required /></label>
         <label>Password<input type="password" placeholder="••••••••••••" autoComplete={mode === "login" ? "current-password" : "new-password"} required /></label>
+        {mode === "signup" && <SignupFields />}
         <button className="auth-primary" type="submit">Enter Campus &nbsp;→</button>
         <button className="auth-secondary" type="button" onClick={() => setNotice("Google sign-in is not connected yet.")}>G &nbsp; Continue with Google</button>
         {notice && <p className="auth-notice" role="status">{notice}</p>}
