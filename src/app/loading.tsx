@@ -1,5 +1,5 @@
-import { LoadingIndicator } from "@/components/loading-indicator";
+import { BrandSplash } from "@/components/brand-splash";
 
 export default function Loading() {
-  return <div className="loading-screen"><LoadingIndicator /></div>;
+  return <BrandSplash loading />;
 }

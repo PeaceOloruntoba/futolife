@@ -1,2 +1,10 @@
 import { PageShell } from "@/components/page-shell";
-export default function GraphicsPage() { return <PageShell eyebrow="Me" title="Graphics" description="Adjust visual quality for your device." />; }
+import { ThemeToggle } from "@/components/theme-toggle";
+
+export default function GraphicsPage() {
+  return (
+    <PageShell eyebrow="Me" title="Graphics" description="Adjust visual quality and appearance for your device.">
+      <ThemeToggle />
+    </PageShell>
+  );
+}

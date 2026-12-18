@@ -14,12 +14,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#101510",
+  themeColor: "#f0b548",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{document.documentElement.dataset.theme=localStorage.getItem('futolife:theme')==='dark'?'dark':'light'}catch{};try{if(!sessionStorage.getItem('futolife:splash-seen'))document.documentElement.setAttribute('data-show-splash','')}catch{}` }} />
+      </head>
       <body><SplashScreen />{children}</body>
     </html>
   );
