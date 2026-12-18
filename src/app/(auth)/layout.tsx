@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import "./auth.css";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return <div className="auth-layout">{children}</div>;
+  return <AuthFrame>{children}</AuthFrame>;
 }
