@@ -488,3 +488,96 @@
   .campus-map-page.search-miss .campus-map-layout{height:auto}
   .campus-map-page.search-miss .campus-map-panel{overflow:visible}
 }
+
+.community-context-mobile-kicker,
+.community-context-mobile-title,
+.community-context-mobile-copy,
+.community-context-mobile-actions{
+  display:none;
+}
+@media(max-width:760px){
+  .social-standalone .community-context-card:has(.community-context-mobile-title){
+    min-height:0;
+  }
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-image{
+    display:none;
+  }
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-desktop-kicker,
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-desktop-title,
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-desktop-action{
+    display:none;
+  }
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-mobile-kicker,
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-mobile-title,
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-mobile-copy,
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-mobile-actions{
+    display:block;
+  }
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-copy{
+    padding:18px;
+  }
+  .social-standalone .community-context-card:has(.community-context-mobile-title) .community-context-copy h3{
+    margin:12px 0 8px;
+  }
+  .social-standalone .community-context-mobile-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-top:18px;
+  }
+  .social-standalone .community-context-mobile-actions a{
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .social-standalone .friends-layout>.requests-card:has(.muted){
+    display:none;
+  }
+  .social-standalone .friends-layout .people-card{
+    padding:18px;
+  }
+  .social-standalone .friends-layout .people-card h3{
+    margin-bottom:10px;
+  }
+  .social-standalone .friends-layout .social-search{
+    height:48px;
+  }
+  .social-standalone .friends-layout .person-row{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:10px;
+    min-height:108px;
+    margin:0 0 10px;
+    padding:14px;
+    border:1.5px solid #20372a;
+    border-radius:17px;
+    background:#fff8e3;
+  }
+  .social-standalone .friends-layout .person-row:last-child{
+    margin-bottom:0;
+  }
+  .social-standalone .friends-layout .person-identity{
+    grid-column:1/-1;
+  }
+  .social-standalone .friends-layout .person-row>.compact,
+  .social-standalone .friends-layout .person-row>.pending-label,
+  .social-standalone .friends-layout .person-row>.text-action{
+    grid-column:1/-1;
+  }
+  .social-standalone .friends-layout .person-row>.compact{
+    width:100%;
+    min-height:44px;
+  }
+  .social-standalone .friends-layout .person-row>.text-action{
+    justify-self:end;
+  }
+  .social-standalone .friends-layout .person-row>.pending-label{
+    text-align:center;
+  }
+  .social-standalone .friends-layout .person-row .social-avatar{
+    width:42px;
+    height:42px;
+  }
+}
