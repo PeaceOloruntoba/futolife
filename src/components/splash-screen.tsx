@@ -23,6 +23,11 @@ export function SplashScreen() {
   if (!visible) return null;
 
   return (
-    <div className="splash"><LoadingIndicator /></div>
+    <div className="splash splash-art" role="status" aria-label="FUTO Life is loading">
+      <picture>
+        <source media="(max-width: 640px)" srcSet="/images/splash-mobile.webp" />
+        <img src="/images/splash-desktop.webp" alt="FUTO Life — Explore. Connect. Study. Owerri, Nigeria / Campus Edition" />
+      </picture>
+    </div>
   );
 }
