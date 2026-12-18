@@ -1,0 +1,33 @@
+.explore-screen { position: fixed; inset: 0; overflow: hidden; background: #eab484; }
+.campus-canvas, .campus-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.campus-canvas canvas { display: block; touch-action: none; outline: none; }
+.campus-canvas canvas:focus-visible { outline: 3px solid #f4b942; outline-offset: -3px; }
+.campus-status { position: absolute; inset: 0; display: grid; place-items: center; background: #eab484; color: #172522; font-weight: 700; }
+.explore-logo, .explore-settings { position: absolute; top: 24px; z-index: 2; display: grid; place-items: center; border: 3px solid #172522; border-radius: 14px; box-shadow: 3px 4px 0 #172522; overflow: hidden; }
+.explore-logo { left: 32px; width: 62px; height: 62px; background: #f4b942; }
+.explore-logo img { width: 100%; height: 100%; }
+.explore-settings { right: 34px; width: 54px; height: 48px; background: #f2e6cf; color: #172522; font-size: 22px; }
+.camera-switch { position: absolute; z-index: 2; right: 34px; bottom: 48px; display: flex; gap: 7px; padding: 5px; border: 3px solid #172522; border-radius: 15px; background: #172522; }
+.camera-switch button, .direction-pad button, .movement-label button { cursor: pointer; border: 0; color: #142722; background: #f3e8d2; font-weight: 700; }
+.camera-switch button { min-height: 36px; padding: 0 20px; border-radius: 8px; font-size: 14px; }
+.camera-switch button[aria-pressed="true"], .movement-label button { background: #f0b548; }
+.movement-panel { position: absolute; z-index: 2; left: 32px; bottom: 36px; display: flex; align-items: center; gap: 24px; min-width: 220px; padding: 12px 16px; border-radius: 17px; background: #142722; color: #f3e8d2; box-shadow: 3px 4px 0 #17201c; }
+.movement-label { display: grid; justify-items: center; gap: 10px; }
+.movement-label span { color: #f4b942; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+.movement-label button, .direction-pad button { display: grid; place-items: center; width: 32px; height: 26px; border-radius: 8px; }
+.movement-label small { font-size: 11px; }
+.direction-pad { display: grid; grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(3, 26px); gap: 5px; }
+.direction-pad button { touch-action: none; }
+.direction-pad button:active { background: #f0b548; }
+.direction-forward { grid-column: 2; grid-row: 1; }
+.direction-left { grid-column: 1; grid-row: 2; }
+.direction-right { grid-column: 3; grid-row: 2; }
+.direction-back { grid-column: 2; grid-row: 3; }
+@media (max-width: 700px) {
+  .explore-logo, .explore-settings { top: 20px; width: 50px; height: 48px; border-radius: 11px; }
+  .explore-logo { left: 16px; }
+  .explore-settings { right: 16px; }
+  .camera-switch { top: 21px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(225px, calc(100% - 148px)); gap: 5px; padding: 4px; }
+  .camera-switch button { flex: 1; padding: 3px 5px; font-size: 11px; line-height: 1.15; }
+  .movement-panel { left: 14px; bottom: calc(104px + env(safe-area-inset-bottom)); min-width: 218px; }
+}
