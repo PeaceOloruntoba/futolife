@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadingIndicator } from "@/components/loading-indicator";
 
 const SPLASH_KEY = "futolife:splash-seen";
 
@@ -22,12 +23,6 @@ export function SplashScreen() {
   if (!visible) return null;
 
   return (
-    <div className="splash" role="status" aria-label="Loading FUTO Life">
-      <div className="splash-content animate-pulse">
-        <span className="brand-mark">F</span>
-        <p>FUTO LIFE</p>
-        <span className="spinner" aria-hidden="true" />
-      </div>
-    </div>
+    <div className="splash"><LoadingIndicator /></div>
   );
 }
