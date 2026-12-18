@@ -1,21 +1,32 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export function LandingPage() {
   return (
     <main className="landing-page">
-      <picture className="landing-art">
-        <source media="(max-width: 640px)" srcSet="/images/title-mobile.webp" />
-        <img src="/images/title-desktop.webp" alt="FUTO campus at sunset" fetchPriority="high" />
-      </picture>
-      <nav className="landing-actions" aria-label="Get started">
-        <Link className="landing-hit landing-enter" href="/explore" aria-label="Enter Campus" />
-        <Link className="landing-hit landing-signin" href="/auth/login" aria-label="Sign in" />
-        <Link className="landing-hit landing-tour" href="/explore" aria-label="Take a tour" />
-      </nav>
-      <div className="sr-only">
-        <h1>Campus is yours.</h1>
-        <p>From the Main Gate to night class. Find your people and make FUTO yours.</p>
-      </div>
+      <Image
+        className="landing-background"
+        src="/images/landing-background.webp"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+      />
+      <div className="landing-shade" aria-hidden="true" />
+      <Link className="landing-brand" href="/" aria-label="FUTO Life home">
+        <Image src="/images/logo.webp" alt="" width={420} height={420} />
+      </Link>
+      <section className="landing-content">
+        <h1>Campus<br />is yours.</h1>
+        <p>From the Main Gate to night class.<br />Find your people and make FUTO yours.</p>
+        <nav className="landing-actions" aria-label="Get started">
+          <Link className="landing-primary" href="/explore">Enter Campus <span aria-hidden="true">→</span></Link>
+          <div className="landing-secondary">
+            <Link href="/auth/login">Sign in</Link>
+            <Link href="/explore">Take a tour <span aria-hidden="true">↗</span></Link>
+          </div>
+        </nav>
+      </section>
     </main>
   );
 }
