@@ -23,9 +23,6 @@
 .auth-form input, .auth-form select { width: 100%; height: 42px; padding: 0 10px; border: 2px solid #172522; border-radius: 10px; background: #faf1df; color: #142722; font: 400 14px Arial, sans-serif; letter-spacing: normal; text-transform: none; }
 .auth-form input::placeholder { color: #56645b; opacity: 1; }
 .auth-form input:focus, .auth-form select:focus, .auth-card button:focus-visible, .auth-card a:focus-visible { outline: 3px solid #b37813; outline-offset: 2px; }
-.auth-hint { margin: -10px 0 0; }
-.auth-field-error, .auth-error-text { color: #aa3028; }
-.auth-field-error input { border-color: #aa3028; color: #aa3028; }
 .code-entry { position: relative; margin-bottom: 24px; }
 .code-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .code-slots span { display: grid; place-items: center; height: 60px; border: 2px solid #172522; border-radius: 10px; background: #faf1df; color: #142722; box-shadow: 2px 3px 0 #172522; font-size: 24px; font-weight: 700; }
