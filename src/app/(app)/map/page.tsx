@@ -1,3 +1,8 @@
-import Link from "next/link";
-import { PageShell } from "@/components/page-shell";
-export default function MapPage() { return <PageShell eyebrow="Campus" title="Campus map" description="Explore the map, browse the directory, and preview directions."><Link className="action-link" href="/map/directory">Browse directory</Link></PageShell>; }
+import { CampusNavigation } from "@/features/map/campus-navigation";
+import "./map.css";
+
+export const metadata = { title: "Campus navigation" };
+
+export default function MapPage() {
+  return <CampusNavigation />;
+}

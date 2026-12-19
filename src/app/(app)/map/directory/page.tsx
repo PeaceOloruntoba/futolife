@@ -1,2 +1,8 @@
-import { PageShell } from "@/components/page-shell";
-export default function DirectoryPage() { return <PageShell eyebrow="Campus map" title="Campus directory" description="Browse campus places and find the destination you need." />; }
+import { CampusNavigation } from "@/features/map/campus-navigation";
+import "../map.css";
+
+export const metadata = { title: "Campus directory" };
+
+export default function DirectoryPage() {
+  return <CampusNavigation />;
+}
