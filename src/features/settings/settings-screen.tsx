@@ -27,6 +27,7 @@ export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
           <Link key={item} href={`/me/${item.toLowerCase()}`} aria-current={item === tab ? "page" : undefined}>{item}</Link>)}</nav>
         <section className="settings-content">
           <SettingsContent tab={tab} value={value} update={update} />
+          {tab === "Profile" && <Link className="settings-tour-link" href="/tour?from=me">Replay campus tour  ↗</Link>}
           <button className="community-primary settings-save" onClick={() => { savePreferences(value); setDraft(null); setSaved(true); }}>{saved ? "Preferences saved ✓" : "Save preferences →"}</button>
           <span role="status" className="sr-only">{saved ? "Preferences saved on this device." : ""}</span>
         </section>

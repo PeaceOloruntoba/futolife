@@ -23,7 +23,7 @@ export function LandingPage() {
           <Link className="landing-primary" href="/explore">Enter Campus <span aria-hidden="true">→</span></Link>
           <div className="landing-secondary">
             <Link href="/auth/login">Sign in</Link>
-            <Link href="/explore">Take a tour <span aria-hidden="true">↗</span></Link>
+            <Link href="/tour">Take a tour <span aria-hidden="true">↗</span></Link>
           </div>
         </nav>
       </section>

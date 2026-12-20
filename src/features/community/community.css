@@ -55,6 +55,7 @@
 .settings-content .community-kicker { margin-bottom: 10px; }
 .settings-intro { margin: 5px 0 12px; color: var(--soft-ink); font-size: 14px; }
 .settings-save { margin-top: auto; width: 100%; }
+.settings-tour-link { align-self: start; margin: 14px 0; color: var(--soft-ink); font-size: 13px; font-weight: 700; text-decoration: underline; }
 .settings-person { display: flex; align-items: center; gap: 13px; padding: 0; margin: 0 0 16px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .settings-person span, .member-row span, .squad-member span, .space-link span, .gist-author span { display: grid; gap: 5px; }
 .settings-person small, .member-row small, .squad-member small, .space-link small, .gist-author small, .focus-member-grid small { color: var(--soft-ink); font-size: 12px; }
