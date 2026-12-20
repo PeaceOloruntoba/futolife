@@ -1,2 +1,2 @@
-import { PageShell } from "@/components/page-shell";
-export default function SessionsPage() { return <PageShell eyebrow="Study Hub" title="Study sessions" description="Discover and join a class study session." />; }
+import { LibraryHome } from "@/features/hub/library-home";
+export default function Page() { return <LibraryHome mode="sessions" />; }

@@ -1,2 +1,2 @@
-import { PageShell } from "@/components/page-shell";
-export default function FocusPage() { return <PageShell eyebrow="Study Hub" title="Focus sessions" description="Join a live focus room with your study community." />; }
+import { LibraryHome } from "@/features/hub/library-home";
+export default function Page() { return <LibraryHome mode="focus" />; }

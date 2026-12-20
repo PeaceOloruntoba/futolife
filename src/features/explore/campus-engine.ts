@@ -26,6 +26,10 @@ export class CampusEngine {
   private resizeObserver: ResizeObserver;
   private canvas: HTMLCanvasElement;
   private sky: THREE.Mesh;
+  private destination: THREE.Vector3 | null = null;
+  private doubleClick = true;
+  private raycaster = new THREE.Raycaster();
+  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -76,10 +80,16 @@ export class CampusEngine {
     this.canvas.addEventListener("pointermove", this.pointerMove);
     this.canvas.addEventListener("pointerup", this.pointerUp);
     this.canvas.addEventListener("pointercancel", this.pointerUp);
+    this.canvas.addEventListener("dblclick", this.moveToPoint);
     this.frame = requestAnimationFrame(this.render);
   }
 
   setView(view: CameraView) { this.view = view; }
+  setPreferences(quality: string, doubleClick: boolean) {
+    this.doubleClick = doubleClick;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === "Low" ? 1 : quality === "High" ? 2 : 1.5));
+    this.resize();
+  }
   setDirection(direction: Direction, active: boolean) {
     if (active) this.input.add(direction);
     else this.input.delete(direction);
@@ -103,6 +113,14 @@ export class CampusEngine {
     if (direction) this.input.delete(direction);
   };
   private clearInput = () => { this.input.clear(); this.dragging = null; };
+  private moveToPoint = (event: MouseEvent) => {
+    if (!this.doubleClick) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const point = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    this.raycaster.setFromCamera(point, this.camera);
+    const destination = this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
+    if (destination && this.canStand(destination.x, destination.z)) this.destination = destination;
+  };
   private pointerDown = (event: PointerEvent) => {
     this.dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
     this.canvas.setPointerCapture(event.pointerId);
@@ -127,8 +145,20 @@ export class CampusEngine {
     const sideways = Number(this.input.has("right")) - Number(this.input.has("left"));
     const length = Math.hypot(forward, sideways) || 1;
     const speed = 6 * dt / length;
-    const dx = (-Math.sin(this.yaw) * forward + Math.cos(this.yaw) * sideways) * speed;
-    const dz = (-Math.cos(this.yaw) * forward - Math.sin(this.yaw) * sideways) * speed;
+    let dx = (-Math.sin(this.yaw) * forward + Math.cos(this.yaw) * sideways) * speed;
+    let dz = (-Math.cos(this.yaw) * forward - Math.sin(this.yaw) * sideways) * speed;
+    if (forward || sideways) this.destination = null;
+    if (this.destination) {
+      const delta = this.destination.clone().sub(this.player);
+      const distance = Math.hypot(delta.x, delta.z);
+      if (distance < 0.1) this.destination = null;
+      else {
+        const step = Math.min(distance, 6 * dt);
+        dx = delta.x / distance * step;
+        dz = delta.z / distance * step;
+        if (!this.canStand(this.player.x + dx, this.player.z + dz)) this.destination = null;
+      }
+    }
     if (this.canStand(this.player.x + dx, this.player.z)) this.player.x += dx;
     if (this.canStand(this.player.x, this.player.z + dz)) this.player.z += dz;
     this.avatar.position.copy(this.player);
@@ -161,6 +191,7 @@ export class CampusEngine {
     this.canvas.removeEventListener("pointermove", this.pointerMove);
     this.canvas.removeEventListener("pointerup", this.pointerUp);
     this.canvas.removeEventListener("pointercancel", this.pointerUp);
+    this.canvas.removeEventListener("dblclick", this.moveToPoint);
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();

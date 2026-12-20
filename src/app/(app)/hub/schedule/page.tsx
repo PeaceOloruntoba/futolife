@@ -1,2 +1,2 @@
-import { PageShell } from "@/components/page-shell";
-export default function SchedulePage() { return <PageShell eyebrow="Study Hub" title="Class schedule" description="Keep class sessions organized in one place." />; }
+import { ClassScheduler } from "@/features/hub/class-scheduler";
+export default function Page() { return <ClassScheduler />; }

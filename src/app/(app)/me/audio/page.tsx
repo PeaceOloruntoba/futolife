@@ -1,2 +1,2 @@
-import { PageShell } from "@/components/page-shell";
-export default function AudioPage() { return <PageShell eyebrow="Me" title="Audio" description="Manage game and notification sound levels." />; }
+import { SettingsScreen } from "@/features/settings/settings-screen";
+export default function Page() { return <SettingsScreen tab="Audio" />; }

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { usePreferences } from "@/features/settings/preferences";
 import { FiSettings, FiArrowUp, FiArrowDown, FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import type { CampusEngine, CameraView, Direction } from "./campus-engine";
 
@@ -14,10 +16,12 @@ const directions = [
 ] as const;
 
 export function ExploreScreen() {
+  const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<CampusEngine | null>(null);
   const [view, setView] = useState<CameraView>("third");
-  const [controls, setControls] = useState(true);
+  const preferences = usePreferences();
+  const controls = preferences.directional;
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
 
   useEffect(() => {
@@ -35,17 +39,20 @@ export function ExploreScreen() {
   }, []);
 
   useEffect(() => { engine.current?.setView(view); }, [view, status]);
+  useEffect(() => { engine.current?.setPreferences(preferences.quality, preferences.doubleClick); }, [preferences, status]);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === "m" && !event.repeat && !(event.target instanceof HTMLInputElement)) setControls((open) => !open);
+      if (event.repeat || event.target instanceof HTMLInputElement) return;
+      if (event.key.toLowerCase() === "m") router.push("/map");
+      if (event.key.toLowerCase() === "c") setView(current => current === "first" ? "third" : "first");
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, []);
+  }, [router]);
 
   const move = (direction: Direction, active: boolean) => engine.current?.setDirection(direction, active);
   return (
-    <main className="explore-screen">
+    <main className={`explore-screen ${preferences.tint ? "explore-tint" : ""} ${preferences.grain ? "explore-grain" : ""}`}>
       <div className="campus-canvas" ref={host} />
       {status !== "ready" && <div className="campus-status" role="status">{status === "loading" ? "Loading campus…" : "3D view is unavailable in this browser."}</div>}
       <Link className="explore-logo" href="/" aria-label="FUTO Life home"><Image src="/images/logo.webp" alt="" width={420} height={420} /></Link>
@@ -58,7 +65,7 @@ export function ExploreScreen() {
         ))}
       </div>
       <div className="movement-panel">
-        <div className="movement-label"><span>Movement</span><button type="button" aria-label="Toggle movement controls" aria-expanded={controls} onClick={() => setControls(!controls)}>M</button><small>Move</small></div>
+        <div className="movement-label"><span>Movement</span><button type="button" aria-label="Open campus map" onClick={() => router.push("/map")}>M</button><small>Map</small></div>
         {controls && <div className="direction-pad">
           {directions.map(({ name, Icon }) => (
             <button key={name} className={`direction-${name}`} type="button" aria-label={`Move ${name}`}
@@ -70,7 +77,7 @@ export function ExploreScreen() {
           ))}
         </div>}
       </div>
-      <p className="sr-only">Move with WASD or arrow keys. Drag the scene to look around. Press M to show or hide movement controls.</p>
+      <p className="sr-only">Move with WASD or arrow keys. Drag to look around. Press M for the map or C to change camera.</p>
     </main>
   );
 }

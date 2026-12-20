@@ -1,2 +1,2 @@
-import { PageShell } from "@/components/page-shell";
-export default function ControlsPage() { return <PageShell eyebrow="Me" title="Controls" description="Set your preferred game controls." />; }
+import { SettingsScreen } from "@/features/settings/settings-screen";
+export default function Page() { return <SettingsScreen tab="Controls" />; }
