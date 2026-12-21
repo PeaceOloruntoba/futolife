@@ -1,168 +1,79 @@
-# FUTO Life engineering and product handoff
+# FUTO Life handoff
 
-## Scope and status
+## Scope and source of truth
 
-This handoff describes the checked-in Next.js redesign and the historical database definitions retained in the local pre-redesign backup. It does not establish the state of a deployed application or live Supabase project. The historical migration files are absent from the tracked tree. The schema appendix is a reference extracted from those files, in migration order. It includes table creation and column additions, rather than a verified live database dump. Later constraints, indexes, triggers, functions, storage configuration and other changes require the original migrations and a database inventory for a complete reconstruction.
-
-The current app is a local prototype. Supabase packages are installed, but the active source does not connect account forms or application data to Supabase. Several screens store changes on the current device. The historical implementation and gameplay plan describe additional capabilities that have not been carried into this tree.
-
-## Running the project
-
-- Use Node.js 20.9 or newer and run `npm ci`, then `npm run dev`.
-- Run `npm run lint` for linting and `npm run build` for the production build. The build script uses webpack.
-- Stack: Next.js 16.5.3 App Router, React 19, TypeScript, Three.js, Supabase SDK, Tailwind/PostCSS and plain CSS.
-- `src/app` contains routes and layouts. `src/features` contains feature screens and local data. `src/components` holds shared navigation and forms. `public/images` contains artwork. `docs/map-data` contains map sources and working data. `scripts` generates map and library artwork.
-- Environment variable names are listed in `.env.example`. Do not copy local environment values into handoff documents or commits.
+FUTO Life combines a virtual campus, student community and editorial opportunity directory. Next.js 16 and React 19 serve the app, Supabase supplies Auth, Postgres, Storage and Realtime, and the campus world runs in an iframe at /campus/index.html. This handoff describes the checked-in implementation. The deployed database and environment were not inspected. The SQL appendix records migration definitions in order; later migrations can supersede earlier definitions.
 
 ## User journey
 
-1. The landing page at `/` offers Enter Campus, Sign in and Take a tour. Enter Campus opens Explore directly.
-2. The tour at `/tour` and `/tour/[stop]` walks through exploration, map, community, study, settings, account screens, resources and staff tools. Its index links directly to stops. The settings entry can return to Me.
-3. Account screens at `/auth/login`, `/auth/signup`, `/auth/verify`, `/auth/forgot-password` and `/auth/reset-password` render forms. Submissions currently display a not-connected notice. Google sign-in is also a placeholder. Signup collects display name, user type, optional referral code, year and department.
-4. `/onboarding` introduces profile setup and `/onboarding/avatar` offers six avatar choices. Continue and skip open Explore. Avatar selection in this flow is transient.
-5. The main app navigation exposes Explore, Map, Hub, Chats and Me. The app layout does not require a session in the current tree.
+- / is the public landing page. /explore opens the campus experience for guests and signed-in users. Guests can move through the world and browse places. Sign-in and sign-up use Supabase Auth, email confirmation and /auth/callback. /reset-password handles password recovery. Profile setup collects student, alumni or visitor details. Email confirmation proves mailbox access, with no independent enrollment verification.
+- Desktop movement uses WASD, arrows and Shift. Touch controls provide a joystick, look and run. The React wrapper handles directory search, map display, nearby players, notifications, social access and the game hub. Location sharing is a user preference. World coordinates describe a virtual space.
+- Campus records carry local X/Z, optional latitude/longitude, evidence and verification status. Bundled locations provide a fallback when database loading fails. The campus assets and GIS files include illustrative and provisional data. Check provenance before treating any point as real navigation.
+- /community/feed, /friends, /messages, /messages/[conversationId], /profile and /profile/[profileId] are separate community views. Users discover profiles, send and accept requests, post to friends, tag friends, react, comment and report posts. Accepted friends can open direct conversations and create friend groups. Chat supports media, replies, reactions, edits, deletion, hide-for-me and read receipts. Notifications and unread counts are persistent.
+- Profile details include community type, department, year or alumni set, bio, photo, hometown, interests, social link and date-of-birth visibility. The referral link records a relationship and awards the inviter FLN.
+- /opportunities lists published opportunities with category and deadline information. /opportunities/[slug] shows eligibility, benefits and application/source links. Signed-in application clicks are recorded; external application completion is unknown. /articles and /articles/[slug] show published editorial content. /opportunities/submit accepts signed-in article or opportunity submissions into pending review.
+- /leaderboard shows weekly activity standings. Scores use capped activity events and Lagos time. The weekly migration defines top-five rewards of 100, 70, 50, 30 and 10 FLN and a Saturday 23:50 payout boundary. Finalization is a database function; verify scheduling in the deployed environment.
 
-## Explore and map
+## Administration
 
-Explore loads a Three.js campus engine on the client and reports a loading or unavailable state when appropriate. It provides first- and third-person camera views, keyboard movement, drag-to-look, optional directional controls, M for map and C for camera. Graphics preferences and double-click movement are passed to the engine. The world is generated in `campus-world.ts` with illustrative buildings, roads, scenery, an avatar and collision barriers.
+/admin routes to the workspace. /admin/[section] supports dashboard, users, opportunity, applications, community, campus, activities and settings. The workspace maps super_admin to all sections, opportunities_admin to publishing and apply clicks, community_admin to community and users, and platform_admin to campus, users and settings. All module admins can access dashboard and activities. Role management is reserved for super admins. User tools include invitation and suspension/restoration according to role. Community tools review reports and can remove posts after five distinct reports. Campus tools edit place metadata, photos, coordinates and evidence and support imports. Publishing tools manage opportunities, categories and articles, including review, publication and archival. Review external sources and deadlines before publishing. Apply-click records identify signed-in visitors and the opportunity at click time.
 
-The map at `/map` and `/map/directory` provides a schematic canvas, pan/zoom, a searchable directory and category filters. `/map/directory/[place]` opens place details. Mapped entries offer illustrative route steps and estimates. Unmapped entries remain searchable without directions. The user position and route values are static samples. Map artwork and source files in `docs/map-data` are working material. The map and 3D world should be reconciled with an approved, surveyed campus dataset before using them for real navigation.
+## Gameplay and rewards
 
-## Community
+The Missions & rewards panel requests get_game_state. Signed-in users with confirmed email and active accounts can claim daily check-in for 20 FLN and a daily question for 25 FLN. Question selection uses a per-user yearly ordering of 500 arithmetic questions and the Africa/Lagos date. Claims and purchases use request IDs and database functions. XP and FLN totals derive from the wallet ledger. Referrals award 100 FLN to the inviter. FLN means FutoLifeNaira, an in-app points balance with no cash value. Store items include cosmetics and ride tickets; purchases add inventory and ride use consumes tickets. Vehicle sessions and heartbeat functions manage shared fleet availability. Location discovery claims remain unavailable pending reviewed arrival data. Confirm actual world integration and deployed migrations before promising discovery rewards.
 
-- `/chats` displays department, hostel, course and friend spaces using sample data. Group and direct routes open a thread at `/chats/groups/[conversation]` and `/chats/direct/[conversation]`. The composer appends local messages and supports a sample reaction. The sample voice note uses browser speech synthesis.
-- `/chats/gist` supports composing text posts, liking and replying. Posts and replies persist in local storage. There is no shared feed or server moderation in the current implementation.
-- `/chats/friends`, `/chats/friends/[profile]` and `/chats/friends/requests` show sample profiles and request actions. Request state is component-local and resets on navigation.
-- Chat messages and gist posts use `useLocalState`, which synchronizes local storage changes across tabs on the same device. They do not deliver to other users. Chat tabs and several direct/group index routes provide additional navigation.
-- Historical migrations describe friendships, posts, comments, reactions, hashtags, reports, conversations, message reads, message actions, notifications, referrals and activity records. These are not connected to the current screens.
+## Data relationships
 
-## Hub and study
+Auth users own profiles. Friendships connect two profiles; posts own tags, hashtags, reactions and comments. Conversations have members and messages, with reads, reactions and per-profile hidden messages. Reports retain post context for moderation. Profile details, referrals, notifications and activity logs support discovery and administration. Opportunities reference categories, and apply clicks reference profiles and opportunities. Articles have independent publication state. Game challenges have answers and claims, wallet ledger entries account for changes, and store items connect inventory, purchases and ride uses. Fleet sessions connect players and vehicles. Weekly winner rows preserve rank and payout snapshots.
 
-- `/hub` is the Night Library. Browse sample rooms, filter by department or level, open all sessions at `/hub/sessions`, or visit Study Squad.
-- `/hub/focus` and `/hub/focus/[session]` lead to focus room screens. The timer starts and pauses a 25-minute countdown. Room chat uses the local thread component. Mic, camera and screen-sharing controls are visual previews. Live calls and screen capture are not connected.
-- `/hub/squads` shows sample members, goals, nudges and a study leaderboard. Sharing and goal toggles are local component state.
-- `/hub/schedule` selects date, time, course, friends and reminder options. Confirmation saves one class in local storage and returns to Hub. No actual invitations or notifications are sent.
+## Operations and open decisions
 
-## Me and preferences
+- Install Node.js 20.9+ and run npm install and npm run dev. Configure the public Supabase URL and publishable key using .env.local. Configure Auth callback URLs, email confirmation and production SMTP.
+- Compare migration history with the target Supabase project before applying changes. README.md describes the linked CLI workflow. Verify Storage buckets, Realtime publication and scheduled leaderboard finalization in the target environment.
+- Test guest exploration, signup and recovery, profile visibility, friend approval, feed and chat, moderation, publishing and external links, daily claims and retries, purchases and vehicle sessions on desktop and mobile.
+- Confirm the campus dataset license, surveyed coordinates and evidence. The archive directories contain historical prototypes and are outside the active app flow.
+- Before launch, decide retention periods, minimum age and child-consent handling, the legal operator and contact details, advertising consent and the process for data requests. Legal drafts below require operator and counsel review.
 
-`/me` and its profile, controls, graphics, audio, privacy and notifications routes expose device preferences. The settings store persists display name, department, year, avatar, theme, movement options, graphics, audio selection, volume, visibility preferences and notification toggles in local storage. Theme changes update the document. Explore consumes some graphics and movement preferences. Audio selection, notification delivery and server-side visibility enforcement are not connected.
+## Terms of use — draft for operator approval
 
-## Public publishing and administration
+FUTO Life provides a virtual campus, community features and information about opportunities. By creating an account or using the service, you agree to these terms. The service is independently operated unless an official affiliation is expressly stated.
 
-The current `/articles` and `/articles/[slug]` pages are placeholders for stories and guides. `/opportunities` and `/opportunities/[slug]` are placeholders for scholarships, internships, jobs and grants. Their current page shells do not fetch or publish records. Public listings, search, editorial review, external application links and click tracking remain integration work.
+Provide accurate account information and keep your credentials confidential. Use only your own account and tell the operator if you suspect unauthorized access. Email confirmation does not establish university membership.
 
-`/admin/[section]` recognizes dashboard, users, opportunities, community, campus, activities and settings. The current layout links to dashboard, users and opportunities. Each section renders a placeholder. Historical documentation describes separate staff roles for opportunities, community and platform work. The current layout does not implement the historical staff workflow.
+Treat other people respectfully. Do not harass, threaten, impersonate others, distribute unlawful material, or use the service for spam or fraud. Share only content you have permission to use. Avoid disclosing another person's private information without permission. Administrators may review reports, remove content and suspend accounts for violations. Contact the operator to request a review of a moderation decision.
 
-Suggested publishing workflow for implementation
+You retain ownership of your submissions. You permit FUTO Life to host, display and process them as needed to operate the features you choose. Editorial submissions enter review and may be edited for clarity or declined. Publication does not guarantee endorsement or compensation.
 
-1. Staff create a draft with title, slug, source, description, category and relevant dates.
-2. An editor reviews accuracy, attribution, eligibility and application links before publishing.
-3. Public pages show published content and distinguish external applications from confirmed submissions.
-4. Staff can correct, reject or archive content and record editorial decisions.
+Opportunity listings are informational. Providers control eligibility, deadlines, applications and decisions. Confirm details with the provider before applying. Campus positions may be provisional and the virtual world is not an official navigation service.
 
-## Game and rewards
+FLN is an in-app points balance. It has no cash value and cannot be withdrawn or exchanged for money. Missions, referrals and weekly standings may award points. Store items and ride tickets use FLN under the rules shown in the app. Abusive activity may lead to review and correction of rewards.
 
-The active Explore screen provides movement and camera interaction. It has no connected wallet, claim UI, store, persistent XP, vehicle tickets or leaderboard. `docs/gameplay-plan.md` documents an earlier starter slice and planned expansion. Treat its implementation claims as historical until the relevant code and database are restored and checked.
+Features may change or become temporarily unavailable. To the extent permitted by applicable law, the service is provided as available without a guarantee of uninterrupted access or accuracy. Nothing here limits rights that cannot legally be excluded. The operator will communicate material changes through the service and update the effective date.
 
-The historical game model includes daily login and quiz challenges, XP, a non-cash coin ledger, inventory, purchases, ride use and weekly leaderboard winners. The earlier plan uses Africa/Lagos day boundaries, capped streak bonuses and one-time claims. It keeps location missions in preview until arrival events can be verified. The proposed economy has no cash-out, peer transfer or paid coin purchase. Cosmetics and in-game ride tickets are possible sinks.
+For questions or appeals, contact [operator support email]. Operator: [legal name and address]. Effective date: [date].
 
-The historical plan also discusses bikes, shuttle fleets and future social missions. The current world does not connect these features. Treat physical campus transport and game travel as separate experiences. Confirm reward amounts and eligibility against the historical migration definitions and product decisions before restoring them.
+## Privacy notice — draft for operator approval
 
-## Integration priorities
+[Legal operator name and address] operates FUTO Life and is responsible for personal information described here. Contact [privacy email] with questions or requests.
 
-1. Recover the migration history into version control from an approved source and compare it with the intended Supabase environment. The appendix alone cannot recreate the database.
-2. Restore account/session flows and onboarding persistence, then connect profile and preferences.
-3. Implement publishing and admin workflows around the agreed content lifecycle.
-4. Connect community, conversations, notifications and moderation to shared data.
-5. Restore game state and claims, then connect a reviewed event source and test retry behavior before enabling location rewards.
-6. Validate map provenance and reconcile 2D and 3D coordinates. Test mobile controls and focus-room behavior with representative devices.
-7. Replace legal placeholders after the operator confirms the draft policies below and the actual data practices.
+We collect account email and authentication information, profile details you choose to provide, friend relationships, posts, comments, messages and attachments, reports, notifications and referral records. We record game claims, purchases, balances, virtual vehicle activity, opportunity application clicks and activity events. Optional virtual position sharing allows nearby players to see your in-world position. Avoid sharing sensitive information in public-facing fields.
 
-## Draft terms of use
+We use this information to provide accounts, profiles, social interaction, campus play, rewards, moderation and editorial services. Activity records support operational review and leaderboard scoring. Application clicks do not tell us whether an external application was submitted. We use information as needed to deliver the service, pursue legitimate operational interests and meet legal duties. Where consent is required, we will request it separately.
 
-**Draft for operator and legal review.** Confirm the operator's legal name, contact, effective date and applicable jurisdiction before publication. These terms assume the intended service described above.
+Signed-in users can discover basic profiles. Date of birth visibility follows the setting you choose. Posts are available to accepted friends and their author. Conversation participants can access conversation content. Administrators may review reports and relevant operational records. External opportunity sites have their own privacy practices.
 
-### Using FUTO Life
+Supabase provides authentication, database, storage and realtime services. Processing locations depend on project configuration. If advertising is enabled, Google and advertising partners may use cookies or similar identifiers for ad delivery and measurement. See https://policies.google.com/technologies/partner-sites and https://adssettings.google.com/ for information and choices. Required consent controls must be provided before applicable advertising processing.
 
-FUTO Life provides campus exploration, community and study tools, along with articles and opportunity listings. Use the service lawfully and provide accurate account information. Keep your login details private and tell the support team if you suspect someone has accessed your account.
+We retain information for the period needed for the purposes described and applicable legal obligations. [Operator must specify retention periods and deletion procedures before publication.] You may request access, correction, deletion, restriction or other rights available under applicable law, and withdraw consent where processing relies on it. Contact the privacy address above. We may verify your identity before responding. You may also contact the Nigeria Data Protection Commission where applicable.
 
-### Community conduct
+We will update this notice when practices change and communicate material changes through the service. Effective date: [date].
 
-Treat other members respectfully. Do not harass, threaten, impersonate, spam, distribute unlawful material or share another person's private information without permission. Only upload material you own or have permission to share. You retain ownership of your content and permit FUTO Life to display and process it as needed to operate the features you choose to use.
+Legal review reference https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf . These drafts require confirmation of the operator, lawful bases, retention, international transfers, child handling and advertising practices before publication. The live /terms and /privacy pages contain separate existing copy.
+## Database schema appendix
 
-Members may report content for review. The team may remove content or restrict accounts when reasonably necessary to address violations or protect the community. Contact support to request a review of a moderation decision.
-
-### Opportunities and articles
-
-Listings and articles are provided for information. Check eligibility, deadlines and application requirements with the original provider. External providers manage applications and decisions under their own terms. Opening an application link does not confirm submission or acceptance. Editorial submissions may be reviewed, edited or declined.
-
-### Campus and game features
-
-Campus maps and game scenes may contain illustrative or unverified locations. Confirm important directions with current university sources. Game coins and XP are for in-app use only, have no cash value and cannot be transferred or withdrawn. Available challenges and items may change. Any additional reward rules should be shown before a claim or purchase.
-
-### Availability and changes
-
-Features may change or be temporarily unavailable. The service does not guarantee admission, employment, funding or a particular outcome. These terms do not limit rights that cannot legally be excluded. The team will publish material changes with an updated effective date and provide notice where required.
-
-### Contact
-
-For questions or moderation appeals, contact [monitored support address]. Effective date [insert date].
-
-## Draft privacy notice
-
-**Draft for operator and legal review.** Confirm the actual processing practices, lawful bases, retention periods, processors and contact details before publication. The current prototype stores certain preferences, messages and posts on the device. The proposed connected service would process additional data as described below.
-
-### Who handles your information
-
-[Legal operator name and address] operates FUTO Life. Contact [privacy email] for questions or requests about your personal data.
-
-### Information and purposes
-
-Account information may include email, display name, student or visitor classification, department, study year, avatar and optional profile details. We use it to operate accounts and help members discover profiles. Optional profile information should be visible according to the choices presented when it is collected.
-
-Community activity may include posts, replies, reactions, friend requests, messages, reports and notification preferences. We use it to deliver community features and review reports. Study settings may include room participation, schedules and optional sharing of focus statistics. Avoid putting sensitive information in public posts or messages.
-
-Game features may record challenge claims, points, purchases of in-game items and related activity. Opportunity links may record a signed-in click and the listing opened. We do not receive confirmation of an external application unless the provider separately supplies it and we disclose that arrangement.
-
-Operational records may include timestamps and account activity needed to run the service, investigate misuse and maintain service reliability. The team should identify and disclose the lawful basis for each processing purpose before launch. Where processing relies on consent, you may withdraw it.
-
-### Sharing and providers
-
-Information is shared with other members according to the feature and visibility choices presented. Staff may access information needed to administer the service and review reports. Hosting, authentication, database and storage providers may process data on the operator's behalf. External opportunity sites have their own privacy notices. Publish the actual providers, processing locations and applicable transfer safeguards here before launch.
-
-### Storage and retention
-
-Browser storage may retain local preferences and prototype content on your device. Clearing site data removes local copies. Connected account data should be retained only for the periods needed for the stated purposes and applicable legal obligations. [Insert approved retention periods for accounts, messages, reports, logs, rewards and backups.]
-
-### Your choices and rights
-
-You can review available profile and visibility settings. Depending on applicable law, you may request access, correction, deletion, restriction or portability, or object to certain processing. Contact [privacy email] to make a request. We may need to verify your identity. You may also lodge a complaint with the Nigeria Data Protection Commission.
-
-### Children, cookies and changes
-
-[Insert approved age requirements and procedures for children.] Describe any cookies, analytics or advertising actually enabled and provide choices where required. We will publish changes to this notice with an updated date and notify you where required. Effective date [insert date].
-
-The draft references the [Nigeria Data Protection Act 2023](https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf). The operator should confirm applicable obligations with qualified counsel. Historical legal pages in the backup contain older claims about fixed FLN rewards, advertising and moderation thresholds. Those claims need confirmation before reuse.
-
-
-## Historical product details
-
-The redesign inventory names `super_admin`, `opportunities_admin`, `community_admin` and `platform_admin` as staff roles. It associates opportunities and applications with publishing staff, community and user work with community staff, and campus and settings with platform staff. This is a description of the earlier workspace. The active admin section list has no separate applications or articles screen.
-
-The historical publishing tables distinguish opportunity categories, opportunities and articles. Opportunities carry organization, eligibility, benefits, documents, deadline, source and application URLs, review status and verification timestamps. Articles carry a slug, excerpt, content, section, author, cover image and publication status. The historical apply-click table records opening an external link. It does not establish that an application was submitted.
-
-The initial game seed defined a daily login, two one-time quizzes and two discovery challenges. A later migration changed the daily login to 20 coins and added 500 daily arithmetic questions worth 25 coins and 25 XP each. The initial one-time quizzes were worth 20 coins and 50 XP, and 15 coins and 35 XP respectively. The initial discovery entries were worth 40 coins and 100 XP for Senate and 35 coins and 90 XP for the library. These are historical seed values and may differ from deployed values.
-
-The initial store seed priced a bike ticket at 12 coins and a permanent backpack at 120. Shuttle, taxi and compact-car entries were initially inactive. Later migrations describe 100 FLN per recorded referral and weekly leaderboard awards of 100, 70, 50, 30 and 10 for ranks one through five. The historical leaderboard uses Africa/Lagos weeks. Confirm the actual configuration and current product policy before displaying any amounts.
-
-The current root layout sets the FUTO Life metadata base and initializes the device theme and splash state. The sitemap lists the home, opportunities, articles, privacy and terms pages. It does not enumerate article or opportunity detail records. The robots file excludes several app areas from crawling.
-
-## Historical database schema reference
-
-The following definitions come from the pre-redesign migrations, in chronological order. Table creation and column additions are reproduced here for reference. Constraints added later are listed where present. This is an archival extract and is not a runnable migration set or a verified snapshot of the live database. Indexes, functions, triggers, storage, grants and policies are outside this table extract. PostgreSQL and Supabase also maintain managed schemas such as `auth`.
+The following SQL captures table definitions and subsequent table alterations from every checked-in migration in chronological order. It is a historical schema record, including superseded constraints. Functions, policies, triggers, indexes, grants, storage configuration and seed data are defined in the named migration files. Apply the original migrations for a working database. This is not a dump of the deployed database.
 
 ### 202610300001_initial_schema.sql
-
 ```sql
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -173,6 +84,8 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles enable row level security;
 
 create table if not exists public.campus_locations (
   id text primary key,
@@ -189,10 +102,11 @@ create table if not exists public.campus_locations (
   updated_at timestamptz not null default now(),
   check ((latitude is null and longitude is null) or (latitude between -90 and 90 and longitude between -180 and 180))
 );
+
+alter table public.campus_locations enable row level security;
+
 ```
-
 ### 202611020001_social_features.sql
-
 ```sql
 alter table public.profiles add column if not exists bio text check (bio is null or char_length(bio) <= 280);
 
@@ -206,6 +120,8 @@ create table if not exists public.friendships (
   check (requester_id <> addressee_id)
 );
 
+alter table public.friendships enable row level security;
+
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references public.profiles(id) on delete cascade,
@@ -215,12 +131,16 @@ create table if not exists public.posts (
   updated_at timestamptz not null default now()
 );
 
+alter table public.posts enable row level security;
+
 create table if not exists public.post_tags (
   post_id uuid not null references public.posts(id) on delete cascade,
   profile_id uuid not null references public.profiles(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (post_id, profile_id)
 );
+
+alter table public.post_tags enable row level security;
 
 create table if not exists public.post_reactions (
   post_id uuid not null references public.posts(id) on delete cascade,
@@ -229,6 +149,8 @@ create table if not exists public.post_reactions (
   primary key (post_id, profile_id)
 );
 
+alter table public.post_reactions enable row level security;
+
 create table if not exists public.post_comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts(id) on delete cascade,
@@ -236,6 +158,8 @@ create table if not exists public.post_comments (
   body text not null check (char_length(body) between 1 and 1000),
   created_at timestamptz not null default now()
 );
+
+alter table public.post_comments enable row level security;
 
 create table if not exists public.conversations (
   id uuid primary key default gen_random_uuid(),
@@ -260,10 +184,15 @@ create table if not exists public.messages (
   body text not null check (char_length(body) between 1 and 4000),
   created_at timestamptz not null default now()
 );
+
+alter table public.conversations enable row level security;
+
+alter table public.conversation_members enable row level security;
+
+alter table public.messages enable row level security;
+
 ```
-
 ### 202611020002_admin_campus_dashboard.sql
-
 ```sql
 create table if not exists public.user_roles (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -272,11 +201,21 @@ create table if not exists public.user_roles (
   primary key (user_id, role)
 );
 
+alter table public.user_roles enable row level security;
+
 alter table public.campus_locations add column if not exists image_url text;
+
+alter table public.campus_locations add constraint campus_locations_local_coordinates_pair
+      check ((local_x is null and local_z is null) or (local_x is not null and local_z is not null));
+
+alter table public.campus_locations add constraint campus_locations_verified_has_evidence
+      check (position_status <> 'verified' or (jsonb_typeof(evidence)='array' and jsonb_array_length(evidence)>0));
+
+alter table public.campus_locations add constraint campus_locations_verified_has_position
+      check (position_status <> 'verified' or ((latitude is not null and longitude is not null) or (local_x is not null and local_z is not null)));
+
 ```
-
 ### 202611020003_referrals_moderation.sql
-
 ```sql
 alter table public.profiles add column if not exists is_suspended boolean not null default false;
 
@@ -300,6 +239,8 @@ create table if not exists public.referrals (
   check (referrer_id<>referred_id)
 );
 
+alter table public.referrals enable row level security;
+
 create table if not exists public.post_reports (
   id uuid primary key default gen_random_uuid(),
   post_id uuid references public.posts(id) on delete set null,
@@ -313,10 +254,11 @@ create table if not exists public.post_reports (
   created_at timestamptz not null default now(),
   reviewed_at timestamptz
 );
+
+alter table public.post_reports enable row level security;
+
 ```
-
 ### 202611020004_post_hashtags.sql
-
 ```sql
 create table if not exists public.post_hashtags (
   post_id uuid not null references public.posts(id) on delete cascade,
@@ -324,10 +266,11 @@ create table if not exists public.post_hashtags (
   created_at timestamptz not null default now(),
   primary key(post_id,hashtag)
 );
+
+alter table public.post_hashtags enable row level security;
+
 ```
-
 ### 202611030001_chat_receipts_media.sql
-
 ```sql
 alter table public.messages
   add column if not exists message_kind text not null default 'text'
@@ -352,10 +295,11 @@ create table if not exists public.message_reads (
   read_at timestamptz not null default now(),
   primary key(message_id,profile_id)
 );
+
+alter table public.message_reads enable row level security;
+
 ```
-
 ### 202611030002_notifications_activity_log.sql
-
 ```sql
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
@@ -371,6 +315,8 @@ create table if not exists public.notifications (
   read_at timestamptz
 );
 
+alter table public.notifications enable row level security;
+
 create table if not exists public.activity_logs (
   id bigint generated always as identity primary key,
   actor_id uuid references auth.users(id) on delete set null,
@@ -381,10 +327,11 @@ create table if not exists public.activity_logs (
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.activity_logs enable row level security;
+
 ```
-
 ### 202611050001_profile_social_details.sql
-
 ```sql
 create table if not exists public.profile_details (
   profile_id uuid primary key references public.profiles(id) on delete cascade,
@@ -396,10 +343,11 @@ create table if not exists public.profile_details (
   social_link text check (social_link is null or (char_length(social_link) <= 200 and social_link ~ '^https://[^[:space:]]+$')),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profile_details enable row level security;
+
 ```
-
 ### 202611050002_profile_community_type.sql
-
 ```sql
 alter table public.profiles
   add column if not exists member_type text not null default 'student'
@@ -411,10 +359,9 @@ alter table public.profile_details drop constraint if exists profile_details_dat
 
 alter table public.profile_details add constraint profile_details_date_of_birth_check
   check (date_of_birth is null or date_of_birth >= date '1900-01-01');
+
 ```
-
 ### 202611080001_chat_message_actions.sql
-
 ```sql
 alter table public.messages
   add column if not exists edited_at timestamptz,
@@ -428,10 +375,11 @@ create table if not exists public.message_reactions (
   created_at timestamptz not null default now(),
   primary key(message_id,profile_id)
 );
+
+alter table public.message_reactions enable row level security;
+
 ```
-
 ### 202611080002_message_delete_for_me.sql
-
 ```sql
 create table if not exists public.message_hidden_for_profiles (
   message_id uuid not null references public.messages(id) on delete cascade,
@@ -440,10 +388,11 @@ create table if not exists public.message_hidden_for_profiles (
   hidden_at timestamptz not null default now(),
   primary key(message_id,profile_id)
 );
+
+alter table public.message_hidden_for_profiles enable row level security;
+
 ```
-
 ### 202611090001_game_economy_and_challenges.sql
-
 ```sql
 create table if not exists public.game_challenges (
   id text primary key,
@@ -538,10 +487,27 @@ create table if not exists public.game_ride_uses (
   used_at timestamptz not null default now(),
   unique(profile_id, request_id)
 );
+
+alter table public.game_challenges enable row level security;
+
+alter table public.game_challenge_answers enable row level security;
+
+alter table public.game_challenge_claims enable row level security;
+
+alter table public.game_wallet_ledger enable row level security;
+
+alter table public.game_progress enable row level security;
+
+alter table public.game_store_items enable row level security;
+
+alter table public.game_inventory enable row level security;
+
+alter table public.game_purchases enable row level security;
+
+alter table public.game_ride_uses enable row level security;
+
 ```
-
 ### 202611100001_campus_vehicle_fleet.sql
-
 ```sql
 create table if not exists public.campus_vehicle_fleet (
   vehicle_id text primary key,
@@ -562,19 +528,23 @@ create table if not exists public.campus_vehicle_sessions (
   unique(profile_id),
   unique(profile_id,request_id)
 );
+
+alter table public.campus_vehicle_fleet enable row level security;
+
+alter table public.campus_vehicle_sessions enable row level security;
+
 ```
-
 ### 202611100002_expand_campus_shuttle_fleet.sql
-
 ```sql
 create table if not exists public.campus_vehicle_schedule_state (
   singleton boolean primary key default true check(singleton),
   schedule_epoch timestamptz not null default now()
 );
+
+alter table public.campus_vehicle_schedule_state enable row level security;
+
 ```
-
 ### 202611160001_opportunities_publishing.sql
-
 ```sql
 alter table public.user_roles drop constraint if exists user_roles_role_check;
 
@@ -646,19 +616,23 @@ alter table public.articles add constraint articles_cover_image_url_http check(c
 alter table public.articles drop constraint if exists articles_status_check;
 
 alter table public.articles add constraint articles_status_check check(status in ('draft','pending_review','published','rejected','archived'));
+
+alter table public.opportunity_categories enable row level security;
+
+alter table public.opportunities enable row level security;
+
+alter table public.articles enable row level security;
+
 ```
-
 ### 202611170001_admin_roles_workspace.sql
-
 ```sql
 alter table public.user_roles drop constraint if exists user_roles_role_check;
 
 alter table public.user_roles add constraint user_roles_role_check
   check (role in ('super_admin','opportunities_admin','community_admin','platform_admin'));
+
 ```
-
 ### 202611260001_daily_questions_rewards_apply_clicks.sql
-
 ```sql
 alter table public.game_wallet_ledger drop constraint if exists game_wallet_ledger_entry_type_check;
 
@@ -674,10 +648,11 @@ create table if not exists public.opportunity_apply_clicks (
   opportunity_slug text not null default '',
   clicked_at timestamptz not null default now()
 );
+
+alter table public.opportunity_apply_clicks enable row level security;
+
 ```
-
 ### 202612010001_weekly_leaderboard.sql
-
 ```sql
 alter table public.game_wallet_ledger drop constraint if exists game_wallet_ledger_entry_type_check;
 
@@ -696,5 +671,8 @@ create table if not exists public.weekly_leaderboard_winners (
   primary key (cycle_start, rank),
   unique (cycle_start, profile_id)
 );
+
+alter table public.weekly_leaderboard_winners enable row level security;
+
 ```
 

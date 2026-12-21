@@ -22,6 +22,7 @@
 .auth-form label { display: grid; gap: 5px; }
 .auth-form input, .auth-form select { width: 100%; height: 42px; padding: 0 10px; border: 2px solid #172522; border-radius: 10px; background: #faf1df; color: #142722; font: 400 14px Arial, sans-serif; letter-spacing: normal; text-transform: none; }
 .auth-form input::placeholder { color: #56645b; opacity: 1; }
+.auth-form textarea { min-height: 80px; border: 2px solid #172522; border-radius: 10px; padding: 10px; background: #faf1df; color: #142722; font: 400 14px Arial, sans-serif; letter-spacing: normal; text-transform: none; }
 .auth-form input:focus, .auth-form select:focus, .auth-card button:focus-visible, .auth-card a:focus-visible { outline: 3px solid #b37813; outline-offset: 2px; }
 .code-entry { position: relative; margin-bottom: 24px; }
 .code-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }

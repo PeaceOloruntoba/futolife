@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SplashScreen } from "@/components/splash-screen";
 import "./globals.css";
+import "@/features/community/community.css";
+import "@/features/editorial/editorial.css";
+import "@/features/admin/admin.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://futolife.app"),

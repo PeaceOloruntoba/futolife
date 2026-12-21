@@ -56,12 +56,17 @@
 .settings-intro { margin: 5px 0 12px; color: var(--soft-ink); font-size: 14px; }
 .settings-save { margin-top: auto; width: 100%; }
 .settings-tour-link { align-self: start; margin: 14px 0; color: var(--soft-ink); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.settings-resource-links { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; color: var(--soft-ink); font-size: 13px; text-decoration: underline; }
 .settings-person { display: flex; align-items: center; gap: 13px; padding: 0; margin: 0 0 16px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .settings-person span, .member-row span, .squad-member span, .space-link span, .gist-author span { display: grid; gap: 5px; }
 .settings-person small, .member-row small, .squad-member small, .space-link small, .gist-author small, .focus-member-grid small { color: var(--soft-ink); font-size: 12px; }
 .profile-fields { display: grid; gap: 10px; }
 .profile-fields button, .profile-fields input { width: 100%; min-height: 37px; font-size: 13px; }
 .profile-fields label { display: grid; gap: 3px; font-size: 12px; font-weight: 700; }
+.profile-extra { margin: 12px 0; font-size: 13px; }
+.profile-extra summary { cursor: pointer; font-weight: 700; }
+.profile-extra label { display: grid; gap: 4px; margin-top: 8px; font-weight: 700; }
+.profile-extra input, .profile-extra select, .profile-fields select { width: 100%; border: 2px solid var(--edge); border-radius: 9px; padding: 8px; background: var(--panel); color: var(--ink); }
 .profile-fields input, .class-details select, .schedule-card input { border: 2px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 8px; }
 .avatar-options { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .avatar-options button { border: 2px solid transparent; border-radius: 9px; cursor: pointer; }

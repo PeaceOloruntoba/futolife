@@ -27,9 +27,20 @@ function ProfileFields({ value, update }: ContentProps) {
     </button>
     {editing === "avatar" && <div className="avatar-options">{["Chinenye", "Tobi", "Amaka", "Emeka", "Adaeze", "Kelechi"].map(name => <button key={name} aria-label={name} aria-pressed={value.avatar === name} onClick={() => { update("avatar", name); setEditing(null); }}><Avatar name={name} /></button>)}</div>}
     <div className="profile-fields">{fields.map(([key, label]) => <div key={key}>
-      {editing === key ? <label>{label}<input autoFocus value={value[key]} onChange={event => update(key, event.target.value)} onBlur={() => setEditing(null)} onKeyDown={event => { if (event.key === "Enter") setEditing(null); }} /></label> :
+      {editing === key ? key === "year" ? <label>Year<select autoFocus value={value.year} onChange={event => { update("year", event.target.value); setEditing(null); }}>
+        <option value="">Not specified</option>{[1,2,3,4,5,6,7].map(y => <option key={y} value={`${y * 100} level`}>{y * 100} level</option>)}</select></label> :
+        <label>{label}<input autoFocus maxLength={key === "displayName" ? 48 : 80} value={value[key]} onChange={event => update(key, event.target.value)} onBlur={() => setEditing(null)} onKeyDown={event => { if (event.key === "Enter") setEditing(null); }} /></label> :
         <button type="button" onClick={() => setEditing(key)}>{label}  /  {value[key]}</button>}
     </div>)}</div>
+    <details className="profile-extra">
+      <summary>More profile details</summary>
+      <label>Community type<select value={value.memberType} onChange={e => update("memberType", e.target.value)}>
+        <option value="student">Current student</option><option value="alumni">Alumni</option><option value="visitor">Visitor</option>
+      </select></label>
+      {value.memberType === "alumni" && <label>Alumni set<input value={value.alumniSet} placeholder="24/25" onChange={e => update("alumniSet", e.target.value)} /></label>}
+      {([["bio","Bio",280],["hometown","Hometown",100],["interests","Interests",280],["socialLink","Social link",200]] as const).map(([key,label,max]) =>
+        <label key={key}>{label}<input maxLength={max} value={value[key]} onChange={e => update(key, e.target.value)} /></label>)}
+    </details>
   </>;
 }
 

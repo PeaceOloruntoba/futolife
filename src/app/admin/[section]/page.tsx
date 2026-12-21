@@ -1,35 +1,12 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageShell } from "@/components/page-shell";
-
-export const metadata: Metadata = { robots: { index: false, follow: false } };
-const sections: Record<string, string> = {
-  dashboard: "Admin dashboard",
-  users: "User management",
-  opportunities: "Opportunity publishing",
-  community: "Community moderation",
-  campus: "Campus data",
-  activities: "Activity log",
-  settings: "Workspace settings",
-};
-
-export function generateStaticParams() {
-  return Object.keys(sections).map((section) => ({ section }));
-}
-
-export default async function AdminSection({
-  params,
-}: {
-  params: Promise<{ section: string }>;
-}) {
+import { AdminDashboard } from "@/features/admin/admin-dashboard";
+import { AdminPublishing } from "@/features/admin/admin-publishing";
+import { AdminActivities, AdminApplyClicks, AdminCampus, AdminCommunity, AdminSettings, AdminUsers } from "@/features/admin/admin-tables";
+const sections = { dashboard: AdminDashboard, users: AdminUsers, opportunities: AdminPublishing, applications: AdminApplyClicks, community: AdminCommunity, campus: AdminCampus, activities: AdminActivities, settings: AdminSettings };
+export function generateStaticParams() { return Object.keys(sections).map(section => ({ section })); }
+export default async function Page({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
-  const title = sections[section];
-  if (!title) notFound();
-  return (
-    <PageShell
-      eyebrow="Admin workspace"
-      title={title}
-      description="Administrative tools will be wired to the existing role-based Supabase permissions."
-    />
-  );
+  const Screen = sections[section as keyof typeof sections];
+  if (!Screen) notFound();
+  return <Screen />;
 }

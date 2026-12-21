@@ -3,6 +3,7 @@ import Image from "next/image";
 
 export function LandingPage() {
   return (
+    <>
     <main className="landing-page">
       <Image
         className="landing-background"
@@ -28,5 +29,10 @@ export function LandingPage() {
         </nav>
       </section>
     </main>
+    <footer className="site-footer"><span>FUTO Life</span><nav aria-label="Resources and legal">
+      <Link href="/opportunities">Opportunities</Link><Link href="/articles">Articles</Link>
+      <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+    </nav></footer>
+    </>
   );
 }
