@@ -42,6 +42,10 @@ h1 { max-width: 820px; margin: 14px 0; font-size: clamp(2.5rem, 7vw, 5rem); line
 .landing-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 13, 12, .82), rgba(18, 14, 12, .58) 30%, rgba(18, 14, 12, .08) 65%, transparent); }
 .landing-brand { position: absolute; top: 4.5%; left: 3.1%; width: 76px; aspect-ratio: 1; overflow: hidden; border: 3px solid #172522; border-radius: 15px; box-shadow: 3px 4px 0 #172522; }
 .landing-brand img { display: block; width: 100%; height: 100%; }
+.landing-resource-nav { position: absolute; z-index: 2; top: 4.5%; right: 3.1%; display: flex; align-items: center; gap: 9px; }
+.landing-resource-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 13px; border: 2px solid #172522; border-radius: 10px; background: #f3e8d2; color: #142722; box-shadow: 2px 3px 0 #172522; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.landing-resource-nav a:hover { background: #f0b548; }
+.landing-resource-nav a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .landing-content { position: absolute; top: 57%; left: 5.8%; transform: translateY(-50%); width: min(440px, 88vw); color: #fff5e5; }
 .landing-content h1 { margin: 0; font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-size: clamp(72px, 8.3vw, 120px); line-height: .96; letter-spacing: -.025em; text-transform: uppercase; }
 .landing-content p { max-width: 410px; margin: 24px 0; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.2; font-weight: 600; }
@@ -90,6 +94,8 @@ h1 { max-width: 820px; margin: 14px 0; font-size: clamp(2.5rem, 7vw, 5rem); line
   .landing-background { object-position: 67% center; }
   .landing-shade { background: linear-gradient(90deg, rgba(14, 13, 12, .66), rgba(18, 14, 12, .16)), linear-gradient(0deg, rgba(14, 13, 12, .48), transparent 65%); }
   .landing-brand { top: 3.3%; left: 5.6%; width: 60px; border-radius: 13px; }
+  .landing-resource-nav { top: 3.3%; right: 5.6%; width: min(238px, calc(100% - 102px)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .landing-resource-nav a { min-height: 27px; padding: 3px 5px; border-radius: 8px; font-size: 10px; text-align: center; }
   .landing-content { top: auto; bottom: 10.8%; left: 6.2%; width: 87.6%; transform: none; }
   .landing-content h1 { font-size: clamp(48px, 15vw, 76px); }
   .landing-content p { margin: 18px 0 24px; font-size: 16px; }

@@ -17,6 +17,12 @@ export function LandingPage() {
       <Link className="landing-brand" href="/" aria-label="FUTO Life home">
         <Image src="/images/logo.webp" alt="" width={420} height={420} />
       </Link>
+      <nav className="landing-resource-nav" aria-label="Information and resources">
+        <Link href="/opportunities">Opportunities</Link>
+        <Link href="/articles">Articles</Link>
+        <Link href="/privacy">Privacy policy</Link>
+        <Link href="/terms">Terms &amp; conditions</Link>
+      </nav>
       <section className="landing-content">
         <h1>Campus<br />is yours.</h1>
         <p>From the Main Gate to night class.<br />Find your people and make FUTO yours.</p>
