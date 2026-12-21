@@ -44,6 +44,12 @@
 .admin-empty { padding: 18px; color: var(--soft-ink); }
 .admin-modal-backdrop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 16px; background: #151b1cb3; }
 .admin-modal { width: min(100%, 750px); max-height: 92svh; overflow: auto; padding: 20px; background: var(--paper); }
+[data-theme="dark"] .admin-workspace {
+  --paper: #252b27; --panel: #1a201d; --ink: #f5ead5; --soft-ink: #b7bdb2; --edge: #080c0a;
+  background: #181e1b;
+}
+[data-theme="dark"] .admin-sidebar nav a[aria-current="page"] { color: #142722; }
+[data-theme="dark"] .admin-table th { background: #343b35; }
 @media (max-width: 900px) {
   .admin-workspace { grid-template-columns: 180px minmax(0,1fr); }
   .admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
