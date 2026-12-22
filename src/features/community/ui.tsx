@@ -6,11 +6,11 @@ export function CampusBrand() {
   return <Link href="/explore" className="community-brand" aria-label="FUTO Life campus"><Image src="/images/logo.webp" width={60} height={60} alt="" /></Link>;
 }
 
-export function Avatar({ name = "Chinenye", size = 44 }: { name?: string; size?: number }) {
+export function Avatar({ name = "Chinenye", size = 44, avatarUrl }: { name?: string; size?: number; avatarUrl?: string | null }) {
   const known = ["chinenye", "tobi", "amaka", "emeka", "adaeze", "kelechi"];
   const slug = name.toLowerCase().split(" ")[0];
   const image = known.includes(slug) ? slug : "chinenye";
-  return <Image className="community-avatar" src={`/images/avatar-${image}.webp`} width={size} height={size} alt="" style={{ width: size, height: size }} />;
+  return <Image className="community-avatar" src={avatarUrl || `/images/avatar-${image}.webp`} width={size} height={size} unoptimized={Boolean(avatarUrl)} alt="" style={{ width: size, height: size }} />;
 }
 
 export function CommunityHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description?: string; action?: ReactNode }) {

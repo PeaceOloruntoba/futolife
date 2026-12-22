@@ -1,22 +1,24 @@
 # UI data mapping
 
-The UI uses sample data and browser-local previews. No Supabase migrations were applied and no deployed database was inspected. The historical schema in `handoff.md` is the reference for this pass.
+This mapping describes the connected auth and community flows plus remaining preview areas. No Supabase migrations were applied and no deployed database was inspected. The historical schema in `handoff.md` is the reference; verify the target project's policies, functions and Storage buckets before production rollout.
 
 ## Existing fields
 
 | UI | Handoff model |
 | --- | --- |
 | Signup | Auth email and password; `profiles.display_name`, `member_type`, `department`, `year_of_study`, `alumni_set` |
-| Referral input | Inviter code used to resolve a `referrals` relationship. The user's own `profiles.referral_code` is a separate value. |
-| Onboarding | `profiles.bio` and `profile_details` fields for gender, date of birth, visibility, hometown, interests and social link |
+| Referral input | Inviter code resolves a `referrals` relationship in the server callback. The user's own `profiles.referral_code` is a separate value. Referral attribution needs the server-only `SUPABASE_SERVICE_ROLE_KEY`. |
+| Onboarding | Updates existing profile fields without replacing profile IDs, avatar or referral code; `profile_details` stores gender, date of birth, visibility, hometown, interests and social link |
 | Gist composer | `posts.body`, `image_url`, `post_tags` and `post_hashtags` |
 | Gist interactions | `post_reactions`, `post_comments`, `post_reports` |
+| Friend discovery and requests | `profiles` and `friendships` |
+| Direct and friend group chats | `conversations`, `conversation_members`, `messages`, `message_reads`, `message_reactions`, and `message_hidden_for_profiles`; attachments use `chat-images` and `chat-attachments` Storage buckets |
 | Opportunities | `opportunities` and `opportunity_categories`; application visits correspond to `opportunity_apply_clicks` |
 | Articles | `articles`, including section, author, cover URL and publication status |
 | Admin | `profiles`, `user_roles`, `campus_locations`, `post_reports`, `activity_logs` and publishing tables |
 | Leaderboard | `weekly_leaderboard_winners` for completed cycles; game ledger and progress provide reward history |
 
-The preview stores related rows in nested objects for display. Integration will translate these to individual table operations. Sample IDs and category keys are placeholders for database IDs.
+Auth, community posts, friend relationships, chats, and moderation now read and write their mapped tables. Other connected IDs come from the signed-in user's database rows; remaining sample content in other product areas is still local preview state.
 
 ## Decisions before integration
 
@@ -27,4 +29,4 @@ The preview stores related rows in nested objects for display. Integration will 
 - Comment reactions were mentioned in the product flow. The handoff lists post reactions and comments, but no comment-reaction table. Confirm whether to add one.
 - Confirm how profile edits should interact with the existing virtual-campus position and reward features.
 
-The admin workspace, submissions, reports and application-click tracking are UI previews. They do not send invitations, publish to the live site, change accounts, award points or record real applications.
+The AdminCommunity report queue reads and updates `post_reports` and removes posts through `posts`; other admin tools, publishing, event tools, settings preferences and game/study features still include local previews. Comment reactions are not in the existing schema, so post comments currently have no reaction control. Study squads remain separate from friend group chats.

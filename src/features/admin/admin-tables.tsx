@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { usePostReports, usePreviewPosts } from "@/features/chats/gist-feed";
+import { useEffect, useState, type FormEvent } from "react";
 import { addActivity, useActivities } from "@/features/editorial/content-store";
 import { useLocalState } from "@/features/community/local-state";
+import { createClient } from "@/lib/supabase/client";
 import { adminRoles, useAdminAssignments, useAdminProfiles, useCampusLocations, type CampusLocation, type AdminRole } from "./admin-data";
 import { AdminEvents } from "./admin-events";
 
@@ -91,29 +91,47 @@ export function AdminCampus() {
 }
 
 export function AdminCommunity() {
-  const [reports, setReports] = usePostReports();
-  const [, setPosts] = usePreviewPosts();
+  const [reports, setReports] = useState<{ id: string; post_id: string | null; post_snapshot: string; reason: string; details: string | null; status: "pending" | "reviewed" | "dismissed" }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
-  const [, setActivities] = useActivities();
+  useEffect(() => {
+    let active = true;
+    void createClient().from("post_reports").select("id,post_id,post_snapshot,reason,details,status,created_at").order("created_at", { ascending: false }).then(({ data, error: loadError }) => {
+      if (!active) return;
+      if (loadError) setError(loadError.message); else setReports((data ?? []) as typeof reports);
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+  async function review(id: string, status: "reviewed" | "dismissed") {
+    const { error: reviewError } = await createClient().from("post_reports").update({ status, reviewed_at: new Date().toISOString() }).eq("id", id);
+    if (reviewError) setError(reviewError.message); else setReports(old => old.map(row => row.id === id ? { ...row, status } : row));
+  }
+  async function removePost(postId: string) {
+    const supabase = createClient();
+    const reportIds = reports.filter(row => row.post_id === postId && row.status === "pending").map(row => row.id);
+    const { error: deleteError } = await supabase.from("posts").delete().eq("id", postId);
+    if (deleteError) { setError(deleteError.message); return; }
+    const { error: updateError } = reportIds.length ? await supabase.from("post_reports").update({ status: "reviewed", reviewed_at: new Date().toISOString() }).in("id", reportIds) : { error: null };
+    if (updateError) setError(updateError.message);
+    setReports(old => old.map(row => row.post_id === postId ? { ...row, status: "reviewed" } : row));
+    setRemoving(null);
+  }
   return <section className="admin-section"><AdminTitle title="Community reports" subtitle="Moderation queue" />
-    {reports.length === 0 ? <div className="admin-empty">No post reports yet. Reports submitted in the Gist feed appear here in this preview.</div> :
+    {error && <p role="alert">{error}</p>}
+    {loading ? <div className="admin-empty">Loading reports…</div> : reports.length === 0 ? <div className="admin-empty">No community reports yet.</div> :
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Post snapshot</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead>
         <tbody>{reports.map(r => <tr key={r.id}><td>{r.post_snapshot}<small>{r.details}</small></td><td>{r.reason}</td><td>{r.status}</td><td>
           {r.status === "pending" && <div className="table-actions">{(["reviewed","dismissed"] as const).map(status => <button key={status} onClick={() => {
-            setReports(old => old.map(row => row.id === r.id ? { ...row, status } : row));
-            addActivity(setActivities, `Report ${status}`, "post", r.post_id);
+            void review(r.id, status);
           }}>{status === "reviewed" ? "Mark reviewed" : "Dismiss"}</button>)}
-            <button onClick={() => setRemoving(r.post_id)}>Remove post</button>
+            {r.post_id && <button onClick={() => setRemoving(r.post_id)}>Remove post</button>}
           </div>}</td></tr>)}</tbody></table></div>}
     {removing && <div className="admin-modal-backdrop"><section className="admin-modal" role="dialog" aria-modal="true" aria-label="Confirm post removal">
-      <h2>Remove this post?</h2><p>The post will be removed from the local preview feed.</p>
+      <h2>Remove this post?</h2><p>The post will be removed from the community feed.</p>
       <div className="editor-actions"><button className="community-secondary" onClick={() => setRemoving(null)}>Cancel</button>
-        <button className="community-primary" onClick={() => {
-          setPosts(old => old.filter(p => p.id !== removing));
-          setReports(old => old.map(r => r.post_id === removing ? { ...r, status: "reviewed" } : r));
-          addActivity(setActivities, "Post removed", "post", removing);
-          setRemoving(null);
-        }}>Remove post</button></div>
+        <button className="community-primary" onClick={() => void removePost(removing)}>Remove post</button></div>
     </section></div>}
   </section>;
 }
