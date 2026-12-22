@@ -25,6 +25,7 @@ export function ActivitiesScreen({ leaderboard = false }: { leaderboard?: boolea
   const [streak, setStreak] = useState<number | null>(null);
   const [claimed, setClaimed] = useState(false);
   const [dailyChallengeId, setDailyChallengeId] = useState("");
+  const [dailyReward, setDailyReward] = useState<number | null>(null);
   const [history, setHistory] = useState<WalletEntry[]>([]);
   const [winners, setWinners] = useState<Winner[]>([]);
   const [referralCode, setReferralCode] = useState("");
@@ -57,9 +58,10 @@ export function ActivitiesScreen({ leaderboard = false }: { leaderboard?: boolea
       const challenges = rows(game.challenges ?? game.missions);
       const login = challenges.find(item => item.challenge_type === "daily_login" || item.type === "daily_login" || item.id === "daily_login" || item.id === "daily-check-in");
       setDailyChallengeId(String(login?.id || ""));
-      setClaimed(Boolean(login?.claimed ?? login?.completed ?? login?.claimed_today));
-      setBalance(asNumber(wallet.coins, wallet.balance, game.coins, game.balance, game.balance_coins) ?? null);
-      setXp(asNumber(wallet.xp, game.xp, game.total_xp) ?? null);
+      setDailyReward(asNumber(login?.coin_reward, login?.coins_reward, login?.reward) ?? null);
+      setClaimed(Boolean(login?.claimed ?? login?.completed ?? login?.claimed_today ?? login?.is_claimed));
+      setBalance(asNumber(wallet.coins, wallet.balance, wallet.coin_balance, wallet.balance_coins, game.coins, game.balance, game.balance_coins, game.coin_balance) ?? null);
+      setXp(asNumber(wallet.xp, wallet.total_xp, game.xp, game.total_xp) ?? null);
       setStreak(asNumber(progress.daily_streak, game.daily_streak, game.streak) ?? null);
       setHistory((ledger || []).map(row => ({ id: row.id, type: row.entry_type, delta: row.coins_delta, xp: row.xp_delta || 0, source: row.source_id, createdAt: row.created_at })));
       const code = typeof profile?.referral_code === "string" ? profile.referral_code : "";
@@ -101,7 +103,7 @@ export function ActivitiesScreen({ leaderboard = false }: { leaderboard?: boolea
     {leaderboard ? <section className="community-card activity-panel"><p className="community-kicker">Weekly standings</p><h2>Top players</h2>{busy ? <p>Loading leaderboard…</p> : winners.length ? <div className="activity-list">{winners.map(w => <div key={w.id}><strong>#{w.rank} · {w.name}<small>Week of {new Date(`${w.week}T12:00:00`).toLocaleDateString()}</small></strong><span>{w.score.toLocaleString()} points</span><b>{fln(w.reward)}</b></div>)}</div> : <p className="admin-empty">No completed weekly leaderboard is available yet.</p>}<p className="settings-hint">Payouts shown here come from finalized weekly results.</p></section> : <>
       <section className="reward-summary">
         <article className="community-card reward-wallet"><p className="community-kicker">Your wallet</p><strong>{busy ? "…" : balance === null ? "Unavailable" : fln(balance)}</strong><span>FutoLife Naira · in-app points</span>{xp !== null && <small>{xp.toLocaleString()} XP</small>}</article>
-        <article className="community-card reward-daily"><p className="community-kicker">Daily sign-in</p><h2>{claimed ? "Claimed today" : "Your daily reward is ready"}</h2><p>{streak === null ? "Sign in daily to keep your streak going." : `${streak} day${streak === 1 ? "" : "s"} current streak`}</p><button className="community-primary" disabled={claimed || claiming || busy || !dailyChallengeId} onClick={claimDaily}>{claimed ? "Collected" : claiming ? "Collecting…" : "Collect daily reward"}</button>{!dailyChallengeId && !busy && <small>Daily sign-in reward is not available from the game service right now.</small>}</article>
+        <article className="community-card reward-daily"><p className="community-kicker">Daily sign-in</p><h2>{claimed ? "Claimed today" : "Your daily reward is ready"}</h2><p>{streak === null ? "Sign in daily to keep your streak going." : `${streak} day${streak === 1 ? "" : "s"} current streak`}{dailyReward !== null ? ` · ${fln(dailyReward)}` : ""}</p><button className="community-primary" disabled={claimed || claiming || busy || !dailyChallengeId} onClick={claimDaily}>{claimed ? "Collected" : claiming ? "Collecting…" : "Collect daily reward"}</button>{!dailyChallengeId && !busy && <small>Daily sign-in reward is not available from the game service right now.</small>}</article>
       </section>
       <section className="reward-lower">
         <article className="community-card activity-panel"><p className="community-kicker">Wallet ledger</p><h2>Reward history</h2>{busy ? <p>Loading transactions…</p> : history.length ? <div className="activity-list">{history.map(item => <div key={item.id}><strong>{title(item.type)}<small>{item.source.replaceAll("_", " ")}{item.xp ? ` · +${item.xp} XP` : ""}</small></strong><span>{new Date(item.createdAt).toLocaleString()}</span><b className={item.delta < 0 ? "reward-negative" : ""}>{item.delta > 0 ? "+" : ""}{fln(item.delta)}</b></div>)}</div> : <p>No wallet activity yet. Your claimed rewards will appear here.</p>}</article>
