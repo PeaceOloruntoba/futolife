@@ -8,7 +8,7 @@
 .explore-logo, .explore-settings { position: absolute; top: 24px; z-index: 2; display: grid; place-items: center; border: 3px solid #172522; border-radius: 14px; box-shadow: 3px 4px 0 #172522; overflow: hidden; }
 .explore-logo { left: 32px; width: 62px; height: 62px; background: #f4b942; }
 .explore-logo img { width: 100%; height: 100%; }
-.explore-settings { right: 34px; width: 54px; height: 48px; background: #f2e6cf; color: #172522; font-size: 22px; }
+.explore-settings { right: 34px; width: 54px; height: 48px; padding: 0; background: #f2e6cf; color: #172522; font-size: 22px; cursor: pointer; }
 .camera-switch { position: absolute; z-index: 2; right: 34px; bottom: 48px; display: flex; gap: 7px; padding: 5px; border: 3px solid #172522; border-radius: 15px; background: #172522; }
 .camera-switch button, .direction-pad button, .movement-label button { cursor: pointer; border: 0; color: #142722; background: #f3e8d2; font-weight: 700; }
 .camera-switch button { min-height: 36px; padding: 0 20px; border-radius: 8px; font-size: 14px; }

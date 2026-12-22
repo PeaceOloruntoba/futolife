@@ -1,21 +1,26 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next")?.startsWith("/") ? url.searchParams.get("next")! : "/explore";
-  if (!code) return NextResponse.redirect(new URL("/auth/login?error=confirmation", url.origin));
-
+  const next = safeNextPath(url.searchParams.get("next") ?? undefined, "/explore");
   const cookieStore = await cookies();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !supabaseKey) return NextResponse.redirect(new URL("/auth/login?error=configuration", url.origin));
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl,
+    supabaseKey,
     { cookies: { getAll: () => cookieStore.getAll(), setAll: (items: { name: string; value: string; options: CookieOptions }[]) => items.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } },
   );
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return NextResponse.redirect(new URL("/auth/login?error=confirmation", url.origin));
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) return NextResponse.redirect(new URL("/auth/login?error=confirmation", url.origin));
+  }
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
     const meta = user.user_metadata;
@@ -28,6 +33,18 @@ export async function GET(request: Request) {
       alumni_set: typeof meta.alumni_set === "string" ? meta.alumni_set : null,
     }, { onConflict: "id", ignoreDuplicates: true });
     if (profileError) return NextResponse.redirect(new URL("/onboarding?setup=profile", url.origin));
+
+    const referralCode = typeof meta.inviter_code === "string" ? meta.inviter_code.trim().toLowerCase() : "";
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (/^[a-z0-9]{12}$/.test(referralCode) && serviceRoleKey) {
+      try {
+        const admin = createSupabaseClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { data: inviter } = await admin.from("profiles").select("id").eq("referral_code", referralCode).maybeSingle();
+        if (inviter && inviter.id !== user.id) {
+          await admin.from("referrals").upsert({ referrer_id: inviter.id, referred_id: user.id }, { onConflict: "referred_id", ignoreDuplicates: true });
+        }
+      } catch { /* Referral attribution must not block account access. */ }
+    }
   }
   return NextResponse.redirect(new URL(next, url.origin));
 }

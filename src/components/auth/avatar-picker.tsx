@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const avatars = ["Chinenye", "Tobi", "Amaka", "Emeka", "Adaeze", "Kelechi"];
 
-export function AvatarPicker() {
+export function AvatarPicker({ next = "/explore" }: { next?: string }) {
   const [selected, setSelected] = useState(avatars[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -28,7 +28,7 @@ export function AvatarPicker() {
       }
       const { error: updateError } = await supabase.from("profiles").update({ avatar_url: `/images/avatar-${selected.toLowerCase()}.webp` }).eq("id", user.id);
       if (updateError) throw updateError;
-      router.push("/explore");
+      router.push(next);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save your avatar."); }
     finally { setBusy(false); }
   }

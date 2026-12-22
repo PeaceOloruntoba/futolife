@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function OnboardingForm() {
+export function OnboardingForm({ next = "/explore" }: { next?: string }) {
   const router = useRouter();
   const [initial, setInitial] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
@@ -24,6 +24,7 @@ export function OnboardingForm() {
         ]);
         if (active) {
           setInitial({
+            profile_exists: profile ? "yes" : "no",
             display_name: profile?.display_name ?? user.user_metadata.display_name ?? user.email?.split("@")[0] ?? "",
             department: profile?.department ?? user.user_metadata.department ?? "",
             bio: profile?.bio ?? "", gender: details?.gender ?? "", date_of_birth: details?.date_of_birth ?? "",
@@ -46,15 +47,20 @@ export function OnboardingForm() {
       if (authError || !user) throw authError ?? new Error("Sign in to continue.");
       const displayName = String(form.get("display_name") ?? "").trim();
       if (displayName.length < 2) throw new Error("Display name must be at least 2 characters.");
-      const { error: profileError } = await supabase.from("profiles").upsert({
-        id: user.id,
+      const values = {
         display_name: displayName,
         department: String(form.get("department") ?? "").trim() || null,
         bio: String(form.get("bio") ?? "").trim() || null,
-        member_type: ["student", "alumni", "visitor"].includes(user.user_metadata.member_type) ? user.user_metadata.member_type : "student",
-        year_of_study: Number.isInteger(user.user_metadata.year_of_study) ? user.user_metadata.year_of_study : null,
-        alumni_set: typeof user.user_metadata.alumni_set === "string" ? user.user_metadata.alumni_set : null,
-      }, { onConflict: "id" });
+      };
+      const profileMutation = initial.profile_exists === "yes"
+        ? supabase.from("profiles").update(values).eq("id", user.id)
+        : supabase.from("profiles").insert({
+            id: user.id, ...values,
+            member_type: ["student", "alumni", "visitor"].includes(user.user_metadata.member_type) ? user.user_metadata.member_type : "student",
+            year_of_study: Number.isInteger(user.user_metadata.year_of_study) ? user.user_metadata.year_of_study : null,
+            alumni_set: typeof user.user_metadata.alumni_set === "string" ? user.user_metadata.alumni_set : null,
+          });
+      const { error: profileError } = await profileMutation;
       if (profileError) throw profileError;
       const { error: detailsError } = await supabase.from("profile_details").upsert({
         profile_id: user.id,
@@ -66,7 +72,7 @@ export function OnboardingForm() {
         social_link: String(form.get("social_link") ?? "").trim() || null,
       }, { onConflict: "profile_id" });
       if (detailsError) throw detailsError;
-      router.push("/onboarding/avatar");
+      router.push(`/onboarding/avatar?next=${encodeURIComponent(next)}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save your profile."); }
     finally { setBusy(false); }
   }
@@ -85,7 +91,7 @@ export function OnboardingForm() {
       <label>Social link (optional)<input name="social_link" type="url" pattern="https://.+" maxLength={200} defaultValue={initial.social_link} placeholder="https://" /></label>
       {error && <p className="auth-notice" role="alert">{error}</p>}
       <button className="auth-primary" disabled={busy}>{busy ? "Saving…" : "Choose avatar →"}</button>
-      <Link className="auth-secondary" href="/onboarding/avatar">Skip details</Link>
+      <Link className="auth-secondary" href={`/onboarding/avatar?next=${encodeURIComponent(next)}`}>Skip details</Link>
     </form>}
   </>;
 }

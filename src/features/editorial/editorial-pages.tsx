@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
 import { useLocalState } from "@/features/community/local-state";
 import { formatDeadline } from "./content-data";
 import { useArticles, useCategories, useOpportunities } from "./content-store";
 import { ContentEditor } from "./content-editor";
+import { createClient } from "@/lib/supabase/client";
+import { AuthPrompt } from "@/components/auth/auth-prompt";
 
 function EditorialHeader() {
   return <><CampusBrand /><nav className="editorial-nav" aria-label="Resources">
@@ -47,6 +49,15 @@ export function OpportunityDetail({ slug }: { slug: string }) {
   const [items] = useOpportunities();
   const [categories] = useCategories();
   const [, setClicks] = useLocalState<ApplyClick[]>("futolife:preview:apply-clicks", []);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  useEffect(() => {
+    let active = true;
+    try {
+      void createClient().auth.getUser().then(({ data }) => { if (active) setSignedIn(Boolean(data.user)); });
+    } catch { setSignedIn(false); }
+    return () => { active = false; };
+  }, []);
   const item = items.find(i => i.slug === slug && i.status === "published");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/opportunities">← All opportunities</Link>
@@ -58,12 +69,17 @@ export function OpportunityDetail({ slug }: { slug: string }) {
         ["Required documents", item.required_documents], ["Application instructions", item.application_instructions]]).map(([title, body]) =>
           body && <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
       <div className="editor-actions">
-        <a className="community-primary" href={item.application_url} target="_blank" rel="noreferrer"
-          onClick={() => setClicks(old => [{ opportunity_id: item.id, opportunity_title: item.title, opportunity_slug: item.slug, clicked_at: new Date().toISOString() }, ...old])}>Visit application ↗</a>
+        <a className="community-primary" href={signedIn ? item.application_url : `/auth/login?next=${encodeURIComponent(`/opportunities/${slug}`)}`} target={signedIn ? "_blank" : undefined} rel={signedIn ? "noreferrer" : undefined}
+          aria-disabled={!signedIn} onClick={async (event) => {
+            if (signedIn !== true) { event.preventDefault(); setShowAuthPrompt(true); return; }
+            setClicks(old => [{ opportunity_id: item.id, opportunity_title: item.title, opportunity_slug: item.slug, clicked_at: new Date().toISOString() }, ...old]);
+            void fetch("/api/opportunities/apply-click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: item.slug }) });
+          }}>{signedIn === null ? "Checking access…" : signedIn ? "Visit application ↗" : "Sign in to apply →"}</a>
         <a className="community-secondary" href={item.source_url} target="_blank" rel="noreferrer">View source ↗</a>
       </div>
       <p className="settings-hint">Applications take place on the provider’s website.</p>
     </article> : <p className="community-card">This opportunity is unavailable.</p>}
+    {showAuthPrompt && <AuthPrompt next={`/opportunities/${slug}`} onClose={() => setShowAuthPrompt(false)} />}
   </main>;
 }
 

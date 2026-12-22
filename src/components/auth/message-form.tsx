@@ -23,7 +23,13 @@ export function MessageForm({ kind }: { kind: "verify" | "forgot" | "reset" }) {
         try {
           const form = new FormData(event.currentTarget);
           const supabase = createClient();
-          if (kind === "forgot") {
+          if (kind === "verify") {
+            const email = String(form.get("email") ?? "").trim();
+            const token = String(form.get("token") ?? "").trim();
+            const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
+            if (verifyError) throw verifyError;
+            window.location.assign("/auth/callback?next=/explore");
+          } else if (kind === "forgot") {
             const email = String(form.get("email") ?? "").trim();
             const { error: requestError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password` });
             if (requestError) throw requestError;
@@ -38,10 +44,19 @@ export function MessageForm({ kind }: { kind: "verify" | "forgot" | "reset" }) {
         } catch (cause) { setError(cause instanceof Error ? cause.message : "Please try again."); }
         finally { setBusy(false); }
       }}>
-        {kind === "verify" ? <CodeInput /> :
+        {kind === "verify" ? <><label>Email<input name="email" type="email" autoComplete="email" required /></label><CodeInput /></> :
           kind === "forgot" ? <label>Email<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label> :
             <><label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" required /></label><label>Confirm password<input name="confirm_password" type="password" minLength={8} autoComplete="new-password" required /></label></>}
         <button className="auth-primary" type="submit" disabled={busy}>{busy ? "Please wait…" : content[2]}</button>
+        {kind === "verify" && <button className="auth-secondary" type="button" disabled={busy} onClick={async (event) => {
+          const form = event.currentTarget.form;
+          const email = String((form ? new FormData(form) : new FormData()).get("email") ?? "").trim();
+          if (!email) { setError("Enter your email address first."); return; }
+          setBusy(true); setError(""); setNotice("");
+          try { const { error: resendError } = await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setNotice("If the address is awaiting confirmation, a new code has been sent."); }
+          catch (cause) { setError(cause instanceof Error ? cause.message : "Could not resend the code."); }
+          finally { setBusy(false); }
+        }}>Resend verification code</button>}
         <Link className="auth-secondary" href="/auth/login">← &nbsp; Back to sign in</Link>
         {notice && <p role="status" className="auth-notice">{notice}</p>}
         {error && <p role="alert" className="auth-notice">{error}</p>}

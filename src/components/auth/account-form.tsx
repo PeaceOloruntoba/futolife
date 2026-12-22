@@ -6,10 +6,10 @@ import type { FormEvent } from "react";
 import { SignupFields, signupProfile } from "@/components/auth/signup-fields";
 import { createClient } from "@/lib/supabase/client";
 
-export function AccountForm({ mode }: { mode: "login" | "signup" }) {
+export function AccountForm({ mode, next = "/explore", initialError = "" }: { mode: "login" | "signup"; next?: string; initialError?: string }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
@@ -22,17 +22,25 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
         const profile = signupProfile(form);
         const { data, error: authError } = await supabase.auth.signUp({
           email, password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback`, data: profile },
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, data: profile },
         });
         if (authError) throw authError;
-        if (data.session) window.location.assign("/onboarding");
+        if (data.session) {
+          if (!data.user) throw new Error("Could not load the new account. Please try signing in.");
+          const { error: profileError } = await supabase.from("profiles").upsert({
+            id: data.user.id, display_name: profile.display_name, member_type: profile.member_type,
+            department: profile.department, year_of_study: profile.year_of_study, alumni_set: profile.alumni_set,
+          }, { onConflict: "id", ignoreDuplicates: true });
+          if (profileError) throw profileError;
+          window.location.assign(`/auth/callback?next=${encodeURIComponent(next)}`);
+        }
         else setNotice("Check your email to confirm your account. We’ll finish setting up your profile when you return.");
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
         const { data: profile, error: profileError } = await supabase.from("profiles").select("id").eq("id", data.user.id).maybeSingle();
         if (profileError) throw profileError;
-        window.location.assign(profile ? "/explore" : "/onboarding");
+        window.location.assign(profile ? next : `/onboarding?next=${encodeURIComponent(next)}`);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account access failed. Please try again.");
@@ -54,7 +62,7 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
         <button className="auth-primary" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account →" : "Enter Campus →"}</button>
         <button className="auth-secondary" type="button" disabled={busy} onClick={async () => {
           setBusy(true); setError("");
-          try { const { error: oauthError } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } }); if (oauthError) throw oauthError; }
+          try { const { error: oauthError } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` } }); if (oauthError) throw oauthError; }
           catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed."); setBusy(false); }
         }}>G &nbsp; Continue with Google</button>
         {error && <p className="auth-notice" role="alert">{error}</p>}

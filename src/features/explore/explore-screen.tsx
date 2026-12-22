@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePreferences } from "@/features/settings/preferences";
+import { createClient } from "@/lib/supabase/client";
+import { AuthPrompt } from "@/components/auth/auth-prompt";
 import { FiSettings, FiArrowUp, FiArrowDown, FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import type { CampusEngine, CameraView, Direction } from "./campus-engine";
 
@@ -23,6 +25,15 @@ export function ExploreScreen() {
   const preferences = usePreferences();
   const controls = preferences.directional;
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    try { void createClient().auth.getUser().then(({ data }) => { if (active) setSignedIn(Boolean(data.user)); }); }
+    catch { setSignedIn(false); }
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +67,14 @@ export function ExploreScreen() {
       <div className="campus-canvas" ref={host} />
       {status !== "ready" && <div className="campus-status" role="status">{status === "loading" ? "Loading campus…" : "3D view is unavailable in this browser."}</div>}
       <Link className="explore-logo" href="/" aria-label="FUTO Life home"><Image src="/images/logo.webp" alt="" width={420} height={420} /></Link>
-      <Link className="explore-settings" href="/me/controls" aria-label="Game controls"><FiSettings /></Link>
+      <button className="explore-settings" type="button" aria-label="Game controls" onClick={async () => {
+        if (signedIn === true) { router.push("/me/controls"); return; }
+        if (signedIn === null) {
+          try { const { data } = await createClient().auth.getUser(); if (data.user) { setSignedIn(true); router.push("/me/controls"); return; } }
+          catch { /* Guests can still explore without account settings. */ }
+        }
+        setShowAuthPrompt(true);
+      }}><FiSettings /></button>
       <div className="camera-switch" role="group" aria-label="Camera view">
         {(["first", "third"] as const).map((option) => (
           <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}>
@@ -78,6 +96,7 @@ export function ExploreScreen() {
         </div>}
       </div>
       <p className="sr-only">Move with WASD or arrow keys. Drag to look around. Press M for the map or C to change camera.</p>
+      {showAuthPrompt && <AuthPrompt next="/me/controls" onClose={() => setShowAuthPrompt(false)} />}
     </main>
   );
 }

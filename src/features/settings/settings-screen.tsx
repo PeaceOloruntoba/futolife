@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
 import { usePreferences, savePreferences, validateProfile, type Preferences } from "./preferences";
 import { SettingsContent, settingsTabs, type SettingsTab } from "./settings-content";
+import { createClient } from "@/lib/supabase/client";
 
 export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
   const stored = usePreferences();
@@ -34,6 +35,7 @@ export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
             <Link href="/activities">Activities</Link><Link href="/leaderboard">Leaderboard</Link>
             <Link href="/opportunities">Opportunities</Link><Link href="/articles">Articles</Link>
           </div>}
+          {tab === "Profile" && <button className="community-secondary settings-save" onClick={async () => { await createClient().auth.signOut(); window.location.assign("/"); }}>Sign out</button>}
           {error && <p role="alert">{error}</p>}
           <button className="community-primary settings-save" onClick={() => {
             const issue = validateProfile(value);
