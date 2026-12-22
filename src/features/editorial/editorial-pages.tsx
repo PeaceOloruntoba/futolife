@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
 import { formatDeadline } from "./content-data";
@@ -44,7 +45,6 @@ export function OpportunityDirectory() {
   </main>;
 }
 
-type ApplyClick = { opportunity_id: string; opportunity_title: string; opportunity_slug: string; clicked_at: string };
 export function OpportunityDetail({ slug }: { slug: string }) {
   const { rows: items, loading, error } = useOpportunities();
   const { rows: categories } = useCategories();
@@ -90,6 +90,7 @@ export function ArticleDirectory() {
     </header>
     {error && <p className="community-card" role="alert">{error}</p>}
     {loading ? <p className="community-card" role="status">Loading articles…</p> : <div className="editorial-cards">{articles.filter(a => a.status === "published").map(article => <article className="community-card listing-card" key={article.id}>
+      {article.cover_image_url && <Image className="editorial-cover" src={article.cover_image_url} alt="" width={1200} height={650} unoptimized />}
       <p className="community-kicker">{article.section} {article.featured && " / Featured"}</p>
       <h2>{article.title}</h2><p>{article.excerpt}</p><p className="settings-hint">{article.author_name}</p>
       <Link className="community-primary" href={`/articles/${article.slug}`}>Read article →</Link>
@@ -104,6 +105,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/articles">← All articles</Link>
     {loading ? <p className="community-card" role="status">Loading article…</p> : error ? <p className="community-card" role="alert">{error}</p> : article ? <article className="community-card editorial-detail">
+      {article.cover_image_url && <Image className="editorial-cover" src={article.cover_image_url} alt="" width={1200} height={650} unoptimized />}
       <p className="community-kicker">{article.section} / {article.author_name}</p><h1>{article.title}</h1>
       <p className="article-excerpt">{article.excerpt}</p>
       {article.content.split("\n").filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}
@@ -113,7 +115,6 @@ export function ArticleDetail({ slug }: { slug: string }) {
 
 export function SubmissionPage({ kind }: { kind: "opportunity" | "article" }) {
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <header className="editorial-hero"><p className="community-kicker">Editorial submissions</p>
       <h1>Submit an {kind}</h1><p>Prepare a submission for editorial review.</p>
@@ -121,7 +122,6 @@ export function SubmissionPage({ kind }: { kind: "opportunity" | "article" }) {
     <section className="community-card editorial-detail">
       {submitted ? <><h2>Submission received</h2><p>Your {kind} has been saved for editorial review.</p><Link className="community-primary" href={kind === "article" ? "/articles" : "/opportunities"}>Back to directory</Link></> :
         <ContentEditor kind={kind} submission onSave={async item => {
-          setError("");
           const supabase = createClient();
           const { data: { user }, error: authError } = await supabase.auth.getUser();
           if (authError || !user) throw authError ?? new Error("Sign in to submit content.");
@@ -130,7 +130,6 @@ export function SubmissionPage({ kind }: { kind: "opportunity" | "article" }) {
           if (submissionError) throw submissionError;
           setSubmitted(true);
         }} />}
-      {error && <p role="alert">{error}</p>}
     </section>
   </main>;
 }

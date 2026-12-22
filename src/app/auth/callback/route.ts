@@ -42,6 +42,18 @@ export async function GET(request: Request) {
         const { data: inviter } = await admin.from("profiles").select("id").eq("referral_code", referralCode).maybeSingle();
         if (inviter && inviter.id !== user.id) {
           await admin.from("referrals").upsert({ referrer_id: inviter.id, referred_id: user.id }, { onConflict: "referred_id", ignoreDuplicates: true });
+          const { data: relationship } = await admin.from("referrals").select("id").eq("referrer_id", inviter.id).eq("referred_id", user.id).maybeSingle();
+          if (relationship) {
+            await admin.from("game_wallet_ledger").upsert({
+              profile_id: inviter.id,
+              coins_delta: 100,
+              xp_delta: 0,
+              entry_type: "referral_reward",
+              source_id: relationship.id,
+              idempotency_key: `referral-${relationship.id}`,
+              metadata: { referred_profile_id: user.id },
+            }, { onConflict: "profile_id,idempotency_key", ignoreDuplicates: true });
+          }
         }
       } catch { /* Referral attribution must not block account access. */ }
     }

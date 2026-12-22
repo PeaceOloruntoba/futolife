@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocalState } from "@/features/community/local-state";
 import { createClient } from "@/lib/supabase/client";
 import type { Article, Opportunity, Category } from "./content-data";
 
@@ -10,7 +11,7 @@ function useRows<T>(table: string, orderBy = "created_at") {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    void createClient().from(table).select("*").order(orderBy, { ascending: false }).then(({ data, error: queryError }) => {
+    void createClient().from(table).select("*").order(orderBy, { ascending: orderBy === "name" }).then(({ data, error: queryError }) => {
       if (!active) return;
       if (queryError) setError(queryError.message); else setRows((data ?? []) as T[]);
       setLoading(false);

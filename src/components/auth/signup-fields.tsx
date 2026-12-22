@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function SignupFields() {
   const [memberType, setMemberType] = useState("student");
+  const [referralCode, setReferralCode] = useState("");
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("ref");
+    if (code && /^[a-z0-9]{12}$/i.test(code)) setReferralCode(code.toLowerCase());
+  }, []);
   return <>
     <label>Display name<input name="display_name" placeholder="Your display name" autoComplete="nickname" minLength={2} maxLength={48} required /></label>
     <label>Community type<select name="member_type" value={memberType} onChange={e => setMemberType(e.target.value)}>
@@ -14,7 +19,7 @@ export function SignupFields() {
     </select></label>}
     {memberType === "alumni" && <label>Alumni set (optional)<input name="alumni_set" placeholder="24/25" pattern="[0-9]{2}/[0-9]{2}" title="Use the format 24/25" /></label>}
     <label>Department (optional)<input name="department" placeholder="Your department" maxLength={80} /></label>
-    <label>Referral code (optional)<input name="referral_code" placeholder="Code from a friend" /></label>
+    <label>Referral code (optional)<input name="referral_code" placeholder="Code from a friend" value={referralCode} onChange={event => setReferralCode(event.target.value)} /></label>
   </>;
 }
 

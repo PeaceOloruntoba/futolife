@@ -7,8 +7,8 @@ import { useAdminProfiles, useCampusLocations } from "./admin-data";
 export function AdminDashboard() {
   const [profiles] = useAdminProfiles();
   const [places] = useCampusLocations();
-  const [opportunities] = useOpportunities();
-  const [articles] = useArticles();
+  const { rows: opportunities } = useOpportunities();
+  const { rows: articles } = useArticles();
   const [activities] = useActivities();
   const metrics = [
     ["Members", profiles.length, "/admin/users"],
