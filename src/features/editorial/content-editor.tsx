@@ -9,7 +9,7 @@ type Props = {
   opportunity?: Opportunity;
   article?: Article;
   submission?: boolean;
-  onSave: (item: Opportunity | Article, status: PublishingStatus) => void;
+  onSave: (item: Opportunity | Article, status: PublishingStatus) => void | Promise<void>;
   onCancel?: () => void;
 };
 
@@ -24,23 +24,26 @@ const blankArticle: Article = {
 };
 
 export function ContentEditor({ kind, opportunity, article, submission = false, onSave, onCancel }: Props) {
-  const [categories] = useCategories();
+  const { rows: categories } = useCategories();
   const [op, setOp] = useState<Opportunity>(opportunity ?? blankOpportunity);
   const [art, setArt] = useState<Article>(article ?? blankArticle);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const updateOp = <K extends keyof Opportunity>(key: K, value: Opportunity[K]) => setOp(old => ({ ...old, [key]: value }));
   const updateArt = <K extends keyof Article>(key: K, value: Article[K]) => setArt(old => ({ ...old, [key]: value }));
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const intent: PublishingStatus = submission || submitter?.value === "pending_review" ? "pending_review" : "draft";
     const title = kind === "opportunity" ? op.title : art.title;
     const slug = (kind === "opportunity" ? op.slug : art.slug) || makeSlug(title);
     if (!slug) { setError("Enter a title that can be used for the page address."); return; }
-    setError("");
+    setError(""); setSaving(true);
     const item = kind === "opportunity" ? { ...op, id: op.id || crypto.randomUUID(), slug, status: intent } :
       { ...art, id: art.id || crypto.randomUUID(), slug, status: intent };
-    onSave(item, intent);
+    try { await onSave(item, intent); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this content."); }
+    finally { setSaving(false); }
   }
   const field = (label: string, value: string, change: (v: string) => void, options?: { required?: boolean; type?: string; multiline?: boolean }) =>
     <label className="editor-field"><span>{label}</span>{options?.multiline ?
@@ -78,8 +81,8 @@ export function ContentEditor({ kind, opportunity, article, submission = false, 
     {error && <p role="alert">{error}</p>}
     <div className="editor-actions">
       {onCancel && <button type="button" className="community-secondary" onClick={onCancel}>Cancel</button>}
-      {!submission && <button className="community-secondary" type="submit" value="draft">Save draft</button>}
-      <button className="community-primary" type="submit" value="pending_review">Submit for review →</button>
+      {!submission && <button className="community-secondary" type="submit" value="draft" disabled={saving}>{saving ? "Saving…" : "Save draft"}</button>}
+      <button className="community-primary" type="submit" value="pending_review" disabled={saving}>{saving ? "Saving…" : "Submit for review →"}</button>
     </div>
   </form>;
 }

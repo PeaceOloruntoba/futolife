@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
-import { useLocalState } from "@/features/community/local-state";
 import { formatDeadline } from "./content-data";
 import { useArticles, useCategories, useOpportunities } from "./content-store";
 import { ContentEditor } from "./content-editor";
@@ -17,8 +16,8 @@ function EditorialHeader() {
 }
 
 export function OpportunityDirectory() {
-  const [items] = useOpportunities();
-  const [categories] = useCategories();
+  const { rows: items, loading, error } = useOpportunities();
+  const { rows: categories } = useCategories();
   const categoryName = (id: string | null) => categories.find(c => c.id === id)?.name ?? "Other";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -34,21 +33,21 @@ export function OpportunityDirectory() {
       <div className="community-choices">{[{ id: "all", name: "All" }, ...categories].map(c =>
         <button key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>
     </section>
-    <div className="editorial-cards">{visible.map(item => <article className="community-card listing-card" key={item.id}>
+    {error && <p className="community-card" role="alert">{error}</p>}
+    {loading ? <p className="community-card" role="status">Loading opportunities…</p> : <div className="editorial-cards">{visible.map(item => <article className="community-card listing-card" key={item.id}>
       <p className="community-kicker">{categoryName(item.category_id)} {item.featured && " / Featured"}</p>
       <h2>{item.title}</h2><p>{item.summary}</p>
       <div className="listing-meta"><span>{item.organization}</span><span>{item.location}</span><span>Deadline · {formatDeadline(item.deadline)}</span></div>
       <Link className="community-primary" href={`/opportunities/${item.slug}`}>View opportunity →</Link>
-    </article>)}</div>
-    {!visible.length && <p className="community-card">No opportunities match your search.</p>}
+    </article>)}</div>}
+    {!loading && !visible.length && <p className="community-card">No opportunities match your search.</p>}
   </main>;
 }
 
 type ApplyClick = { opportunity_id: string; opportunity_title: string; opportunity_slug: string; clicked_at: string };
 export function OpportunityDetail({ slug }: { slug: string }) {
-  const [items] = useOpportunities();
-  const [categories] = useCategories();
-  const [, setClicks] = useLocalState<ApplyClick[]>("futolife:preview:apply-clicks", []);
+  const { rows: items, loading, error } = useOpportunities();
+  const { rows: categories } = useCategories();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   useEffect(() => {
@@ -61,7 +60,7 @@ export function OpportunityDetail({ slug }: { slug: string }) {
   const item = items.find(i => i.slug === slug && i.status === "published");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/opportunities">← All opportunities</Link>
-    {item ? <article className="community-card editorial-detail">
+    {loading ? <p className="community-card" role="status">Loading opportunity…</p> : error ? <p className="community-card" role="alert">{error}</p> : item ? <article className="community-card editorial-detail">
       <p className="community-kicker">{categories.find(c => c.id === item.category_id)?.name ?? "Other"} / {item.organization}</p>
       <h1>{item.title}</h1><p>{item.summary}</p>
       <div className="listing-meta"><span>{item.location}</span><span>Deadline · {formatDeadline(item.deadline)}</span></div>
@@ -72,7 +71,6 @@ export function OpportunityDetail({ slug }: { slug: string }) {
         <a className="community-primary" href={signedIn ? item.application_url : `/auth/login?next=${encodeURIComponent(`/opportunities/${slug}`)}`} target={signedIn ? "_blank" : undefined} rel={signedIn ? "noreferrer" : undefined}
           aria-disabled={!signedIn} onClick={async (event) => {
             if (signedIn !== true) { event.preventDefault(); setShowAuthPrompt(true); return; }
-            setClicks(old => [{ opportunity_id: item.id, opportunity_title: item.title, opportunity_slug: item.slug, clicked_at: new Date().toISOString() }, ...old]);
             void fetch("/api/opportunities/apply-click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: item.slug }) });
           }}>{signedIn === null ? "Checking access…" : signedIn ? "Visit application ↗" : "Sign in to apply →"}</a>
         <a className="community-secondary" href={item.source_url} target="_blank" rel="noreferrer">View source ↗</a>
@@ -84,26 +82,28 @@ export function OpportunityDetail({ slug }: { slug: string }) {
 }
 
 export function ArticleDirectory() {
-  const [articles] = useArticles();
+  const { rows: articles, loading, error } = useArticles();
   return <main className="community-page editorial-shell"><EditorialHeader />
     <header className="editorial-hero"><p className="community-kicker">FUTO Life / Editorial</p><h1>Articles & guides</h1>
       <p>Campus stories and practical guides for your next step.</p>
       <Link className="community-primary" href="/opportunities/submit?kind=article">＋ Submit an article</Link>
     </header>
-    <div className="editorial-cards">{articles.filter(a => a.status === "published").map(article => <article className="community-card listing-card" key={article.id}>
+    {error && <p className="community-card" role="alert">{error}</p>}
+    {loading ? <p className="community-card" role="status">Loading articles…</p> : <div className="editorial-cards">{articles.filter(a => a.status === "published").map(article => <article className="community-card listing-card" key={article.id}>
       <p className="community-kicker">{article.section} {article.featured && " / Featured"}</p>
       <h2>{article.title}</h2><p>{article.excerpt}</p><p className="settings-hint">{article.author_name}</p>
       <Link className="community-primary" href={`/articles/${article.slug}`}>Read article →</Link>
-    </article>)}</div>
+    </article>)}</div>}
+    {!loading && !articles.some(article => article.status === "published") && <p className="community-card">No articles have been published yet.</p>}
   </main>;
 }
 
 export function ArticleDetail({ slug }: { slug: string }) {
-  const [articles] = useArticles();
+  const { rows: articles, loading, error } = useArticles();
   const article = articles.find(a => a.slug === slug && a.status === "published");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/articles">← All articles</Link>
-    {article ? <article className="community-card editorial-detail">
+    {loading ? <p className="community-card" role="status">Loading article…</p> : error ? <p className="community-card" role="alert">{error}</p> : article ? <article className="community-card editorial-detail">
       <p className="community-kicker">{article.section} / {article.author_name}</p><h1>{article.title}</h1>
       <p className="article-excerpt">{article.excerpt}</p>
       {article.content.split("\n").filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}
@@ -112,20 +112,25 @@ export function ArticleDetail({ slug }: { slug: string }) {
 }
 
 export function SubmissionPage({ kind }: { kind: "opportunity" | "article" }) {
-  const [opportunities, setOpportunities] = useOpportunities();
-  const [articles, setArticles] = useArticles();
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <header className="editorial-hero"><p className="community-kicker">Editorial submissions</p>
       <h1>Submit an {kind}</h1><p>Prepare a submission for editorial review.</p>
     </header>
     <section className="community-card editorial-detail">
-      {submitted ? <><h2>Submission prepared</h2><p>Your preview is saved locally with pending review status.</p><Link className="community-primary" href={kind === "article" ? "/articles" : "/opportunities"}>Back to directory</Link></> :
-        <ContentEditor kind={kind} submission onSave={item => {
-          if ("organization" in item) setOpportunities([item, ...opportunities]);
-          else setArticles([item, ...articles]);
+      {submitted ? <><h2>Submission received</h2><p>Your {kind} has been saved for editorial review.</p><Link className="community-primary" href={kind === "article" ? "/articles" : "/opportunities"}>Back to directory</Link></> :
+        <ContentEditor kind={kind} submission onSave={async item => {
+          setError("");
+          const supabase = createClient();
+          const { data: { user }, error: authError } = await supabase.auth.getUser();
+          if (authError || !user) throw authError ?? new Error("Sign in to submit content.");
+          const table = "organization" in item ? "opportunities" : "articles";
+          const { error: submissionError } = await supabase.from(table).insert({ ...item, created_by: user.id });
+          if (submissionError) throw submissionError;
           setSubmitted(true);
         }} />}
+      {error && <p role="alert">{error}</p>}
     </section>
   </main>;
 }

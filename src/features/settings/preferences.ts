@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 export const defaultPreferences = {
   displayName: "Chinenye Okafor", department: "Computer Science", year: "300 level",
@@ -17,12 +18,21 @@ export type Preferences = typeof defaultPreferences;
 export function profileFields(value: Preferences) {
   const year = Number.parseInt(value.year, 10) / 100;
   return {
+    avatar_url: `/images/avatar-${value.avatar.toLowerCase()}.webp`,
     display_name: value.displayName.trim(), department: value.department.trim() || null,
     member_type: value.memberType, year_of_study: value.memberType === "student" && year >= 1 && year <= 7 ? year : null,
     alumni_set: value.memberType === "alumni" ? value.alumniSet || null : null,
-    bio: value.bio || null, hometown: value.hometown || null, interests: value.interests || null,
-    social_link: value.socialLink || null,
+    bio: value.bio.trim() || null,
   };
+}
+
+export function profileDetailsFields(value: Preferences) {
+  return { hometown: value.hometown.trim() || null, interests: value.interests.trim() || null, social_link: value.socialLink.trim() || null };
+}
+
+const uiPreferenceKeys = ["theme", "quality", "bloom", "grain", "directional", "doubleClick", "tint", "audio", "volume", "status", "location", "chatMessages", "friendRequests", "classReminders", "announcements"] as const;
+export function getUiPreferences(value: Preferences) {
+  return Object.fromEntries(uiPreferenceKeys.map(key => [key, value[key]]));
 }
 
 export function validateProfile(value: Preferences) {
@@ -49,6 +59,26 @@ function snapshot() {
 
 export function usePreferences() {
   const stored = useSyncExternalStore(subscribe, snapshot, () => defaultSnapshot);
+  useEffect(() => {
+    let active = true;
+    try {
+      const supabase = createClient();
+      void supabase.auth.getUser().then(({ data }) => {
+        if (!active || !data.user) return;
+        const remote = data.user.user_metadata?.futolife_ui_preferences;
+        if (remote && typeof remote === "object") {
+          const current = JSON.parse(snapshot()) as Preferences;
+          savePreferences({ ...current, ...remote } as Preferences);
+        }
+      });
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!active || !session?.user) return;
+        const remote = session.user.user_metadata?.futolife_ui_preferences;
+        if (remote && typeof remote === "object") savePreferences({ ...(JSON.parse(snapshot()) as Preferences), ...remote } as Preferences);
+      });
+      return () => { active = false; subscription.unsubscribe(); };
+    } catch { return () => { active = false; }; }
+  }, []);
   return useMemo(() => {
     try { return { ...defaultPreferences, ...JSON.parse(stored) } as Preferences; }
     catch { return { ...defaultPreferences }; }

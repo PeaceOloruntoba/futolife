@@ -1,11 +1,28 @@
 "use client";
 
-import { useLocalState } from "@/features/community/local-state";
-import { categories, sampleArticles, sampleOpportunities, type Article, type Opportunity, type Category } from "./content-data";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { Article, Opportunity, Category } from "./content-data";
 
-export function useOpportunities() { return useLocalState<Opportunity[]>("futolife:preview:opportunities", sampleOpportunities); }
-export function useArticles() { return useLocalState<Article[]>("futolife:preview:articles", sampleArticles); }
-export function useCategories() { return useLocalState<Category[]>("futolife:preview:categories", categories); }
+function useRows<T>(table: string, orderBy = "created_at") {
+  const [rows, setRows] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    void createClient().from(table).select("*").order(orderBy, { ascending: false }).then(({ data, error: queryError }) => {
+      if (!active) return;
+      if (queryError) setError(queryError.message); else setRows((data ?? []) as T[]);
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [table, orderBy]);
+  return { rows, loading, error, setRows, setError };
+}
+
+export function useOpportunities() { return useRows<Opportunity>("opportunities"); }
+export function useArticles() { return useRows<Article>("articles"); }
+export function useCategories() { return useRows<Category>("opportunity_categories", "name"); }
 
 export type Activity = { id: string; action: string; entity_type: string; entity_id: string; created_at: string; actor: string };
 const sampleActivity: Activity[] = [
