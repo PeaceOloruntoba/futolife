@@ -87,7 +87,7 @@ export function ActivitiesScreen({ leaderboard = false }: { leaderboard?: boolea
 
   const copyReferral = async () => {
     if (!referralCode) return;
-    const link = `${window.location.origin}/signup?ref=${encodeURIComponent(referralCode)}`;
+    const link = `${window.location.origin}/auth/signup?ref=${encodeURIComponent(referralCode)}`;
     try { await navigator.clipboard.writeText(link); setNotice("Referral link copied."); }
     catch { setNotice(link); }
   };
