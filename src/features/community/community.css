@@ -114,6 +114,45 @@
 .night-class .community-primary { min-width: 255px; }
 .hub-subpage .community-heading > .community-secondary { min-width: 185px; }
 .squad-layout, .schedule-layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 24px; }
+.squad-setup { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; margin: 18px 0; }
+.squad-setup h2 { font-size: 30px; }
+.squad-setup details { position: relative; }
+.squad-setup summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 800; }
+.squad-form { position: absolute; z-index: 4; top: 100%; right: 0; width: min(340px, 82vw); display: grid; gap: 10px; padding: 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 3px 4px 0 var(--edge); color: var(--ink); }
+.squad-form label, .squad-picker { display: grid; gap: 5px; font-size: 12px; font-weight: 800; }
+.squad-form input, .squad-picker select, .squad-goal-form input { width: 100%; min-width: 0; min-height: 40px; border: 2px solid var(--edge); border-radius: 9px; padding: 8px 10px; background: var(--panel); color: var(--ink); font: inherit; }
+.squad-join-form { grid-template-columns: 1fr auto; align-items: end; }
+.squad-join-form button { min-height: 40px; }
+.squad-feedback { padding: 10px 14px; border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.squad-error { color: #8b3528; }
+.squad-success { color: #175138; }
+.squad-empty { margin: 18px 0; }
+.squad-description, .squad-empty p, .squad-empty-note, .squad-owner-note { color: var(--soft-ink); font-size: 13px; }
+.squad-invite { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; padding: 10px; border: 2px dashed var(--edge); border-radius: 10px; background: var(--panel); }
+.squad-invite strong { letter-spacing: .12em; margin-left: 8px; }
+.squad-sharing { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #cbbda4; border-bottom: 1px solid #cbbda4; }
+.squad-sharing > div { display: grid; gap: 4px; }
+.squad-sharing small { color: var(--soft-ink); font-size: 12px; }
+.squad-sharing button { min-width: 66px; min-height: 34px; border: 2px solid var(--edge); border-radius: 9px; background: var(--gold); color: var(--ink); font-weight: 800; cursor: pointer; }
+.squad-members-kicker { margin-top: 20px; }
+.squad-member { margin-bottom: 10px; }
+.squad-member span { min-width: 0; }
+.squad-member small { display: block; color: var(--soft-ink); }
+.squad-leave { margin-top: 12px; }
+.squad-owner-note { display: block; margin-top: 8px; }
+.squad-goal-form { display: flex; gap: 8px; margin: 16px 0; }
+.squad-goal-form .community-primary { flex: 0 0 auto; }
+.squad-goal-list { display: grid; gap: 8px; }
+.squad-goal { display: flex; align-items: flex-start; gap: 10px; padding: 11px; border: 2px solid var(--edge); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.squad-goal input { width: 18px; height: 18px; margin-top: 2px; accent-color: #17654e; }
+.squad-goal span { display: grid; gap: 5px; }
+.squad-goal small { color: var(--soft-ink); }
+.squad-focus { margin-top: 28px; padding-top: 18px; border-top: 2px solid var(--edge); }
+.squad-focus h3 { margin: 0 0 8px; font-size: 22px; }
+.squad-focus > p:not(.community-kicker) { color: var(--soft-ink); font-size: 13px; }
+.squad-focus-clock { display: block; margin: 10px 0; font: 800 48px/1 Impact, Haettenschweiler, sans-serif; }
+.squad-layout > .squad-members, .squad-layout > .squad-goals { min-height: auto; }
+@media (max-width: 760px) { .squad-setup { grid-template-columns: 1fr 1fr; } .squad-setup > div:first-child { grid-column: 1 / -1; } .squad-setup details { min-width: 0; } .squad-setup summary { font-size: 12px; } .squad-form { left: 0; right: auto; } .squad-goal-form { display: grid; } }
 .squad-layout > .community-card, .schedule-layout > .community-card { min-height: min(620px, 72vh); }
 .squad-members .community-toggle { margin: 12px 0; }
 .squad-note { color: var(--soft-ink); font-size: 12px; margin: 8px 0 26px; }

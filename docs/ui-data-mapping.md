@@ -1,6 +1,6 @@
 # UI data mapping
 
-This mapping describes the connected auth and community flows plus remaining preview areas. No Supabase migrations were applied and no deployed database was inspected. The historical schema in `handoff.md` is the reference; verify the target project's policies, functions and Storage buckets before production rollout.
+This mapping describes connected auth, community and Study Together flows plus remaining preview areas. No Supabase migrations were applied and no deployed database was inspected. The historical schema in `handoff.md` is the reference; verify the target project's policies, functions and Storage buckets before production rollout.
 
 ## Existing fields
 
@@ -18,6 +18,7 @@ This mapping describes the connected auth and community flows plus remaining pre
 | Articles | Public directory/details and signed-in submissions use `articles`, including section, author, cover URL and publication status |
 | Admin | `profiles`, `user_roles`, `campus_locations`, `post_reports`, `activity_logs` and publishing tables |
 | Leaderboard | `weekly_leaderboard_winners` for completed cycles; game ledger and progress provide reward history |
+| Study Together | New isolated `study_squads`, `study_squad_members`, `study_squad_goals`, `study_squad_goal_completions`, and `study_focus_sessions` tables in `supabase/migrations/202612220001_study_together.sql`. Membership, goals, opt-in progress sharing, and focus timing are guarded by authenticated Postgres functions. |
 
 Auth, settings, community posts, friend relationships, chats, moderation, articles and opportunities now read and write their mapped tables. Remaining sample content in other product areas is still local preview state.
 
@@ -25,9 +26,9 @@ Auth, settings, community posts, friend relationships, chats, moderation, articl
 
 - Activities includes both history and campus events. History uses the existing activity-log concept. Event browsing, saving and administration are local previews because the handoff has no event table.
 - Review and publication are separate actions. The preview records a review in its local activity log before enabling publication. The existing publishing statuses remain unchanged.
-- Keep the existing database schema for this UI pass. No migrations were created.
-- The handoff does not define tables for the new study squads, class schedules, focus rooms, video calls, game preferences or notification preferences. Decide which need cross-device persistence before adding tables.
+- Apply `supabase/migrations/202612220001_study_together.sql` only after checking the target Supabase migration state. It creates the new Study Together schema and RPCs without changing existing profile IDs or social tables.
+- The handoff does not define tables for class schedules, focus-room calling, game preferences or notification preferences. Those remain separate implementation decisions.
 - Comment reactions were mentioned in the product flow. The handoff lists post reactions and comments, but no comment-reaction table. Confirm whether to add one.
 - Confirm how profile edits should interact with the existing virtual-campus position and reward features.
 
-The AdminCommunity report queue reads and updates `post_reports` and removes posts through `posts`; editorial publishing and categories use the existing publishing tables. Other admin tools, event tools and game features still include local previews. Comment reactions are not in the existing schema, so post comments currently have no reaction control. Study squads remain separate from friend group chats.
+The AdminCommunity report queue reads and updates `post_reports` and removes posts through `posts`; editorial publishing and categories use the existing publishing tables. Other admin tools, event tools and some game features still include local previews. Comment reactions are not in the existing schema, so post comments currently have no reaction control. Study squads remain separate from friend group chats.
