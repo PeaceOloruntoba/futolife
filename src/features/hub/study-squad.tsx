@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 import { Avatar, CampusBrand, CommunityHeading, Toggle } from "@/features/community/ui";
 
-type Member = { id: string; name: string; avatar_url: string | null; sharing_enabled: boolean; is_owner: boolean; today_minutes: number | null; week_minutes: number | null };
+type Member = { id: string; name: string; avatar_url: string | null; sharing_enabled: boolean; is_owner: boolean; today_minutes: number | null; week_minutes: number | null; focus_active: boolean | null };
 type Goal = { id: string; title: string; done_by_me: boolean; done_count: number; created_by: string };
 type Squad = { id: string; name: string; description: string; invite_code: string; is_owner: boolean; sharing_enabled: boolean; members: Member[]; goals: Goal[]; active_focus: { id: string; started_at: string } | null };
 type SquadState = { squads: Squad[]; current_profile_id: string | null };
+type JoinRequest = { id: string; squad_id: string; squad_name: string; profile_id: string; display_name: string; created_at: string };
 function parseState(value: unknown): SquadState {
   if (!value || typeof value !== "object") return { squads: [], current_profile_id: null };
   const raw = value as { squads?: unknown; current_profile_id?: unknown };
@@ -17,7 +20,9 @@ function parseState(value: unknown): SquadState {
 
 export function StudySquad() {
   const client = useMemo(() => createClient(), []);
+  const router = useRouter();
   const [state, setState] = useState<SquadState>({ squads: [], current_profile_id: null });
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -42,6 +47,8 @@ export function StudySquad() {
         return activeSquad?.id || (next.squads.some(item => item.id === current) ? current : next.squads[0]?.id || "");
       });
     }
+    const { data: requests, error: requestsError } = await client.rpc("get_study_squad_join_requests");
+    if (!requestsError && Array.isArray(requests)) setJoinRequests(requests as JoinRequest[]);
     setLoading(false);
   }, [client]);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -55,7 +62,12 @@ export function StudySquad() {
     setBusy(true); setError(""); setNotice("");
     const { error: actionError } = await client.rpc(rpc, args);
     if (actionError) setError(actionError.message);
-    else { setNotice(success); await refresh(); }
+    else {
+      setNotice(success);
+      if (rpc === "nudge_study_squad_member") void dispatchNotificationPush("study_nudge", String(args.p_squad_id), String(args.p_profile_id));
+      if (rpc === "review_study_squad_join_request") void dispatchNotificationPush("squad_join_approved", String(args.p_request_id));
+      await refresh();
+    }
     setBusy(false);
   };
   const createSquad = async (event: React.FormEvent) => {
@@ -70,7 +82,7 @@ export function StudySquad() {
     setBusy(true); setError("");
     const { data, error: actionError } = await client.rpc("join_study_squad", { p_invite_code: inviteCode.trim().toUpperCase() });
     if (actionError) setError(actionError.message);
-    else { setInviteCode(""); setSelectedId(String(data)); setNotice("You joined the squad."); await refresh(); }
+    else { setInviteCode(""); setNotice("Join request sent. The squad owner must approve it."); void dispatchNotificationPush("squad_join_request", String(data)); await refresh(); }
     setBusy(false);
   };
   const addGoal = async (event: React.FormEvent) => {
@@ -78,6 +90,14 @@ export function StudySquad() {
     if (!squad) return;
     await mutate("create_study_squad_goal", { p_squad_id: squad.id, p_title: newGoal, p_due_on: null }, "Shared goal added.");
     setNewGoal("");
+  };
+  const startCall = async (mediaKind: "audio" | "video") => {
+    if (!squad) return;
+    setBusy(true); setError("");
+    const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: mediaKind });
+    if (callError) setError(callError.message);
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/hub/focus/${data}`); }
+    setBusy(false);
   };
   const focusSeconds = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
   const duration = `${String(Math.floor(focusSeconds / 60)).padStart(2, "0")}:${String(focusSeconds % 60).padStart(2, "0")}`;
@@ -93,7 +113,8 @@ export function StudySquad() {
           <Toggle label="Share focus & minutes" checked={squad.sharing_enabled} onChange={enabled => void mutate("set_study_squad_sharing", { p_squad_id: squad.id, p_enabled: enabled }, enabled ? "Progress sharing is on." : "Progress sharing is off.")} />
           <p className="squad-note">Opt-in: shares your study minutes with this squad.</p>
           <div className="squad-invite"><span>Invite code <strong>{squad.invite_code}</strong></span><button className="community-secondary" onClick={async () => { try { await navigator.clipboard.writeText(squad.invite_code); setNotice("Invite code copied."); } catch { setNotice(`Invite code: ${squad.invite_code}`); } }}>Copy</button></div>
-          {squad.members.map(member => <div className="squad-member" data-own={member.id === state.current_profile_id} key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={69} /><span><strong>{member.name}{member.is_owner ? " · Owner" : ""}</strong><small>{member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span>
+          {squad.is_owner && joinRequests.filter(request => request.squad_id === squad.id).map(request => <div className="squad-join-request" key={request.id}><span><strong>{request.display_name}</strong> wants to join</span><button className="community-primary" disabled={busy} onClick={() => void mutate("review_study_squad_join_request", { p_request_id: request.id, p_approve: true }, "Member approved.")}>Approve</button><button className="community-secondary" disabled={busy} onClick={() => void mutate("review_study_squad_join_request", { p_request_id: request.id, p_approve: false }, "Request declined.")}>Decline</button></div>)}
+          {squad.members.map(member => <div className="squad-member" data-own={member.id === state.current_profile_id} key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={69} /><span><strong>{member.name}{member.is_owner ? " · Owner" : ""}</strong><small>{member.focus_active ? "● Studying now" : member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span>
             {member.id !== state.current_profile_id && <button className="community-secondary" disabled={busy} onClick={() => void mutate("nudge_study_squad_member", { p_squad_id: squad.id, p_profile_id: member.id }, "Study nudge sent.")}>Nudge</button>}
           </div>)}
           <details className="squad-manage"><summary>Create or join another squad</summary><form onSubmit={createSquad}><label>Squad name<input value={newName} onChange={event => setNewName(event.target.value)} minLength={2} maxLength={60} required /></label><button className="community-primary" disabled={busy}>Create squad</button></form><form onSubmit={joinSquad}><label>Invite code<input value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())} minLength={8} maxLength={8} required /></label><button className="community-secondary" disabled={busy}>Join squad</button></form></details>
@@ -112,6 +133,7 @@ export function StudySquad() {
           {[...squad.members].filter(member => member.week_minutes !== null).sort((a,b) => (b.week_minutes || 0) - (a.week_minutes || 0)).map((member,index) => <p className="leader-row" key={member.id}><b>0{index+1}   {member.name}</b><b>{member.week_minutes} min</b></p>)}
           {!squad.members.some(member => member.week_minutes !== null && member.week_minutes > 0) && <p className="squad-empty-note">Turn on progress sharing and finish a focus session to show weekly minutes.</p>}
           <div className="squad-focus-action">{activeFocus ? <><strong>Focus session · {duration}</strong><button className="community-secondary" disabled={busy} onClick={() => void mutate("finish_study_focus", { p_session_id: activeFocus.id }, "Focus minutes saved.")}>Finish session</button></> : <button className="community-secondary" disabled={busy} onClick={() => void mutate("start_study_focus", { p_squad_id: squad.id }, "Focus session started.")}>Start a focus session</button>}</div>
+          <div className="squad-call-actions"><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("audio")}>Start audio group call</button><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("video")}>Start video group call</button></div>
         </> : <p className="squad-empty-note">Create a squad or join one to set goals and study together.</p>}
       </section>
     </div>}

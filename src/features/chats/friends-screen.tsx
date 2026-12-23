@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Avatar, CampusBrand, CommunityHeading } from "@/features/community/ui";
 import { ChatTabs } from "./chat-screen";
 import { useCommunityUser } from "./use-community-user";
+import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 import { createClient } from "@/lib/supabase/client";
 
 type Profile = { id: string; display_name: string; department: string | null; avatar_url: string | null; bio: string | null };
@@ -55,7 +56,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
     if (!user) return;
     setBusy(person.id); setError("");
     const { data, error: requestError } = await createClient().from("friendships").insert({ requester_id: user.id, addressee_id: person.id, status: "pending" }).select("id,requester_id,addressee_id,status").single();
-    if (requestError) setError(requestError.message); else setFriendships(old => [data as Friendship, ...old]);
+    if (requestError) setError(requestError.message); else { setFriendships(old => [data as Friendship, ...old]); void dispatchNotificationPush("friend_request", data.id); }
     setBusy("");
   }
   async function respond(row: Friendship, accepted: boolean) {
@@ -63,7 +64,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
     setBusy(row.id); setError("");
     const { error: responseError } = await createClient().from("friendships").update({ status: accepted ? "accepted" : "declined" }).eq("id", row.id).eq("addressee_id", user.id).eq("status", "pending");
     if (responseError) setError(responseError.message);
-    else setFriendships(old => old.map(item => item.id === row.id ? { ...item, status: accepted ? "accepted" : "declined" } : item));
+    else { setFriendships(old => old.map(item => item.id === row.id ? { ...item, status: accepted ? "accepted" : "declined" } : item)); if (accepted) void dispatchNotificationPush("friend_accepted", row.id); }
     setBusy("");
   }
   async function openDirect(person: Profile) {
@@ -92,6 +93,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
       if (createError || !conversation) throw createError ?? new Error("Could not create conversation.");
       const { error: membersError } = await supabase.from("conversation_members").insert([{ conversation_id: conversation.id, profile_id: user.id }, { conversation_id: conversation.id, profile_id: person.id }]);
       if (membersError) throw membersError;
+      void dispatchNotificationPush("message", conversation.id, person.id);
       router.push(`/chats/direct/${conversation.id}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start a conversation."); }
     finally { setBusy(""); }

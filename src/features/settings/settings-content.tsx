@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Avatar, Choice, Toggle } from "@/features/community/ui";
+import { NotificationCenter } from "./notification-center";
 import type { Preferences } from "./preferences";
 
 type ContentProps = { value: Preferences; update: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void };
@@ -88,7 +89,7 @@ function PrivacyFields({ value, update }: ContentProps) {
 }
 
 function NotificationFields({ value, update }: ContentProps) {
-  const fields = [["chatMessages", "Chat messages"], ["friendRequests", "Friend requests"], ["classReminders", "Night class reminders"], ["announcements", "Campus announcements"]] as const;
+  const fields = [["classReminders", "Night class reminders"], ["announcements", "Campus announcements"]] as const;
   return <>{fields.map(([key, label]) => <Toggle key={key} label={label} checked={value[key]} onChange={v => update(key, v)} />)}</>;
 }
 
@@ -101,6 +102,6 @@ export function SettingsContent({ tab, ...props }: ContentProps & { tab: Setting
     {tab === "Graphics" && <GraphicsFields {...props} />}
     {tab === "Audio" && <AudioFields {...props} />}
     {tab === "Privacy" && <PrivacyFields {...props} />}
-    {tab === "Notifications" && <NotificationFields {...props} />}
+    {tab === "Notifications" && <><NotificationFields {...props} /><NotificationCenter /></>}
   </>;
 }

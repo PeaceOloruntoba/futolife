@@ -9,7 +9,7 @@ export const defaultPreferences = {
   avatar: "Chinenye", theme: "Light", quality: "Medium", bloom: true, grain: false,
   directional: true, doubleClick: true, tint: false, audio: "88.5 / FUTO FM", volume: 65,
   status: "Only friends", location: "Nobody", chatMessages: true, friendRequests: true,
-  classReminders: true, announcements: false,
+  classReminders: true, announcements: false, calls: true, squadActivity: true,
 };
 
 export type Preferences = typeof defaultPreferences;
@@ -30,7 +30,7 @@ export function profileDetailsFields(value: Preferences) {
   return { hometown: value.hometown.trim() || null, interests: value.interests.trim() || null, social_link: value.socialLink.trim() || null };
 }
 
-const uiPreferenceKeys = ["theme", "quality", "bloom", "grain", "directional", "doubleClick", "tint", "audio", "volume", "status", "location", "chatMessages", "friendRequests", "classReminders", "announcements"] as const;
+const uiPreferenceKeys = ["theme", "quality", "bloom", "grain", "directional", "doubleClick", "tint", "audio", "volume", "status", "location", "chatMessages", "friendRequests", "classReminders", "announcements", "calls", "squadActivity"] as const;
 export function getUiPreferences(value: Preferences) {
   return Object.fromEntries(uiPreferenceKeys.map(key => [key, value[key]]));
 }

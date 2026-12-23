@@ -116,7 +116,7 @@ begin
   end if;
   select display_name into v_actor_name from public.profiles where id=v_actor;
   insert into public.notifications(recipient_id,actor_id,actor_name,notification_type,title,summary,target_path,entity_id)
-  values(p_profile_id,v_actor,coalesce(v_actor_name,'FUTO Life member'),'study_nudge','Study squad nudge',coalesce(v_actor_name,'A squad member') || ' is ready to study with you.','/hub/squads',p_squad_id);
+  values(p_profile_id,v_actor,coalesce(v_actor_name,'FUTO Life member'),'study_nudge',coalesce(v_actor_name,'A squad member') || ' nudged you.','Open Study squad to respond.','/hub/squads',p_squad_id);
 end $$;
 
 create or replace function public.set_study_squad_sharing(p_squad_id uuid,p_enabled boolean) returns void
@@ -150,6 +150,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_id uuid;
 begin
   if auth.uid() is null or not public.is_study_squad_member(p_squad_id) then raise exception 'Join this squad before starting a focus session.'; end if;
+  update public.study_focus_sessions set ended_at=started_at+interval '3 hours',duration_minutes=180 where profile_id=auth.uid() and ended_at is null and started_at<now()-interval '3 hours';
   insert into public.study_focus_sessions(squad_id,profile_id) values(p_squad_id,auth.uid()) returning id into v_id; return v_id;
 exception when unique_violation then raise exception 'Finish your active focus session before starting another.';
 end $$;
@@ -174,7 +175,8 @@ begin
     'id',s.id,'name',s.name,'description',s.description,'invite_code',s.invite_code,'is_owner',s.owner_id=v_user,'sharing_enabled',mine.sharing_enabled,
     'members',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.display_name,'avatar_url',p.avatar_url,'sharing_enabled',m.sharing_enabled,'is_owner',p.id=s.owner_id,
       'today_minutes',case when m.profile_id=v_user or m.sharing_enabled then coalesce((select sum(f.duration_minutes) from public.study_focus_sessions f where f.squad_id=s.id and f.profile_id=m.profile_id and f.started_at>=v_today and f.ended_at is not null),0) else null end,
-      'week_minutes',case when m.profile_id=v_user or m.sharing_enabled then coalesce((select sum(f.duration_minutes) from public.study_focus_sessions f where f.squad_id=s.id and f.profile_id=m.profile_id and f.started_at>=v_week and f.ended_at is not null),0) else null end
+      'week_minutes',case when m.profile_id=v_user or m.sharing_enabled then coalesce((select sum(f.duration_minutes) from public.study_focus_sessions f where f.squad_id=s.id and f.profile_id=m.profile_id and f.started_at>=v_week and f.ended_at is not null),0) else null end,
+      'focus_active',case when m.profile_id=v_user or m.sharing_enabled then exists(select 1 from public.study_focus_sessions f where f.squad_id=s.id and f.profile_id=m.profile_id and f.ended_at is null and f.started_at>now()-interval '3 hours') else null end
     ) order by m.joined_at),'[]'::jsonb) from public.study_squad_members m join public.profiles p on p.id=m.profile_id where m.squad_id=s.id),
     'goals',(select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'title',g.title,'due_on',g.due_on,'created_by',p.display_name,'done_by_me',exists(select 1 from public.study_squad_goal_completions c where c.goal_id=g.id and c.profile_id=v_user),'done_count',(select count(*) from public.study_squad_goal_completions c where c.goal_id=g.id)) order by g.created_at desc),'[]'::jsonb) from public.study_squad_goals g join public.profiles p on p.id=g.created_by where g.squad_id=s.id and g.archived_at is null),
     'active_focus',(select jsonb_build_object('id',f.id,'started_at',f.started_at) from public.study_focus_sessions f where f.profile_id=v_user and f.squad_id=s.id and f.ended_at is null limit 1)

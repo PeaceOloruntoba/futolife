@@ -1,66 +1,80 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Avatar, CampusBrand, CommunityHeading } from "@/features/community/ui";
-import { ChatThread } from "@/features/chats/chat-thread";
+import { createClient } from "@/lib/supabase/client";
+import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
+
+type Member = { id: string; name: string; avatar_url: string | null; sharing_enabled: boolean; today_minutes: number | null; focus_active: boolean | null };
+type Squad = { id: string; name: string; members: Member[]; active_focus: { id: string; started_at: string } | null };
+type FocusState = { squads: Squad[] };
+function parse(value: unknown): FocusState { if (!value || typeof value !== "object") return { squads: [] }; const squads = (value as { squads?: unknown }).squads; return { squads: Array.isArray(squads) ? squads as Squad[] : [] }; }
 
 export function FocusRoom({ session }: { session: string }) {
-  const code = session === "new" ? "New" : session.replaceAll("-", " ").toUpperCase();
-  const [remaining, setRemaining] = useState(25 * 60);
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const [mic, setMic] = useState(true);
-  const [camera, setCamera] = useState(true);
-  const [share, setShare] = useState(false);
-  const [drawer, setDrawer] = useState(false);
-  useEffect(() => {
-    if (!deadline) return;
-    const timer = window.setInterval(() => {
-      const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setRemaining(next);
-      if (!next) setDeadline(null);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [deadline]);
-  function toggleTimer() {
-    if (deadline) setDeadline(null);
+  const router = useRouter();
+  const client = useMemo(() => createClient(), []);
+  const [state, setState] = useState<FocusState>({ squads: [] });
+  const [squadId, setSquadId] = useState("");
+  const [clock, setClock] = useState(Date.now());
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const squad = state.squads.find(item => item.id === squadId) || null;
+  const activeFocus = squad?.active_focus || null;
+  const elapsed = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
+  const time = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+  const refresh = useCallback(async () => {
+    const { data, error: loadError } = await client.rpc("get_study_together_state");
+    if (loadError) setError(loadError.message);
     else {
-      const seconds = remaining || 25 * 60;
-      setRemaining(seconds);
-      setDeadline(Date.now() + seconds * 1000);
+      const next = parse(data); setState(next);
+      setSquadId(current => {
+        const active = next.squads.find(item => item.active_focus);
+        return active?.id || (next.squads.some(item => item.id === current) ? current : next.squads[0]?.id || "");
+      });
     }
+    setLoading(false);
+  }, [client]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setInterval(() => { setClock(Date.now()); void refresh(); }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  async function action(fn: "start_study_focus" | "finish_study_focus", args: Record<string, string>) {
+    setBusy(true); setError(""); setNotice("");
+    const { error: actionError } = await client.rpc(fn, args);
+    if (actionError) setError(actionError.message);
+    else { setNotice(fn === "start_study_focus" ? "Focus session started." : "Focus minutes saved."); await refresh(); }
+    setBusy(false);
   }
-  const time = `${String(Math.floor(remaining/60)).padStart(2,"0")}:${String(remaining%60).padStart(2,"0")}`;
+  async function startCall(kind: "audio" | "video") {
+    if (!squad) return;
+    setBusy(true); setError("");
+    const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: kind });
+    if (callError) setError(callError.message);
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/hub/focus/${data}`); }
+    setBusy(false);
+  }
+  const title = session === "new" ? "Focus session" : session.replaceAll("-", " ").toUpperCase();
   return <main className="community-page hub-page hub-subpage focus-page">
-    <CampusBrand /><CommunityHeading eyebrow="Night Library  /  Live room" title={`${code}  /  Focus room`} action={<Link className="community-secondary" href="/hub">Leave</Link>} />
-    <div className="focus-layout">
-      <div className="focus-main">
-        <div className="focus-art">
-          <div className="focus-timer"><p className="community-kicker">{deadline ? "●  Focus session running" : "Pomodoro  /  Ready to focus"}</p>
-            <div><strong>{time}</strong><button className="community-primary" onClick={toggleTimer}>{deadline ? "Ⅱ Pause" : "▶ Start"}</button></div>
-          </div>
-        </div>
-        <section className="community-card room-controls">
-          <p className="community-kicker">Room controls</p>
-          <div>{[
-            [mic ? "◉ Mute mic" : "Unmute mic", "Mic", () => setMic(!mic), mic],
-            [camera ? "▣ Turn camera off" : "Turn camera on", "Camera", () => setCamera(!camera), false],
-            [share ? "Stop sharing" : "↗ Share screen", "Share", () => setShare(!share), false],
-            ["▤ Chat drawer", "Chat", () => setDrawer(!drawer), false],
-          ].map(([label, short, action, active]) => <button key={String(short)} className={active ? "community-primary" : "community-secondary"} onClick={action as () => void}><span className="desktop-label">{String(label)}</span><span className="mobile-label">{String(short)}</span></button>)}</div>
-          <p className="mobile-label">Notes: {code} revision sheet.pdf</p>
-          {(share || !mic || !camera) && <p className="settings-hint">Device controls are previews. Live calling is not connected.</p>}
-        </section>
-      </div>
-      <aside className="community-card focus-members">
-        <p className="community-kicker">Room members  /  6 of 10</p>
-        <div className="focus-member-grid">{[["Chinenye","Cam on"],["Tobi","Cam off"],["Amaka","Cam on"],["Emeka","Cam off"]].map(([name, status]) =>
-          <div key={name}><Avatar name={name} size={70} /><span><strong>{name}</strong><small>{name === "Chinenye" && !camera ? "Cam off" : status}</small></span></div>)}</div>
-        <div className="focus-resources"><p className="community-kicker">Notes & resources</p><p>Today’s focus: past questions, 2022–24.</p>
-          <div className="resource-note">▣ {code} revision sheet.pdf</div>
-          <button className="community-primary" onClick={() => setDrawer(!drawer)}>{drawer ? "Close chat drawer" : "▤ Open chat drawer"}</button></div>
+    <CampusBrand /><CommunityHeading eyebrow="Night Library  /  Focus session" title={title} action={<Link className="community-secondary" href="/hub/squads">Study squad</Link>} />
+    {error && <p className="squad-feedback squad-error" role="alert">{error}</p>}{notice && <p className="squad-feedback squad-success" role="status">{notice}</p>}
+    {loading ? <p role="status">Loading your focus session…</p> : !state.squads.length ? <section className="community-card call-invitation"><h2>Join a study squad first</h2><p>Focus time and group calls are saved to your squad.</p><Link className="community-primary" href="/hub/squads">Open Study squad →</Link></section> : <div className="focus-layout">
+      <section className="community-card focus-session-card">
+        <p className="community-kicker">Server-timed focus</p>
+        <label className="squad-select-label">Study squad<select value={squad?.id || ""} onChange={event => setSquadId(event.target.value)}>{state.squads.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+        <div className="focus-session-clock">{activeFocus ? time : "25:00"}</div>
+        <p>{activeFocus ? "Your session is being timed on the server. You can leave and come back." : "Start when you’re ready. Focus time counts toward your squad’s weekly minutes."}</p>
+        {activeFocus ? <button className="community-primary" disabled={busy} onClick={() => void action("finish_study_focus", { p_session_id: activeFocus.id })}>Finish session</button> : <button className="community-primary" disabled={busy || !squad} onClick={() => squad && void action("start_study_focus", { p_squad_id: squad.id })}>Start focus session</button>}
+        {squad && <div className="focus-call-actions"><p className="community-kicker">Study together</p><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("audio")}>Start audio call</button><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("video")}>Start group call</button></div>}
+      </section>
+      <aside className="community-card focus-members"><p className="community-kicker">{squad?.name || "Squad"} / Members</p><h2>Studying together</h2>
+        {squad?.members.map(member => <div className="focus-live-member" key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={52} /><span><strong>{member.name}</strong><small>{member.focus_active ? "● Focus session active" : member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span></div>)}
       </aside>
-    </div>
-    {drawer && <section className="community-card focus-drawer"><h2>Room chat</h2><ChatThread conversation={`focus-${session}`} /></section>}
+    </div>}
   </main>;
 }

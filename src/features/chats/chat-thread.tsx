@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Avatar } from "@/features/community/ui";
 import { createClient } from "@/lib/supabase/client";
 import { useCommunityUser } from "./use-community-user";
+import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 
 type Profile = { id: string; display_name: string; avatar_url: string | null };
 type Reaction = { message_id: string; profile_id: string; reaction: string };
@@ -112,8 +113,9 @@ export function ChatThread({ conversation }: { conversation: string }) {
         uploaded = { bucket, path };
         attachment = { message_kind: messageKind, attachment_bucket: bucket, attachment_path: path, attachment_name: file.name, attachment_size: file.size, attachment_mime: file.type || "application/octet-stream" };
       }
-      const { error: sendError } = await supabase.from("messages").insert({ conversation_id: conversation, sender_id: user.id, body, reply_to_id: replyTo?.id ?? null, ...attachment });
+      const { data: sentMessage, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversation, sender_id: user.id, body, reply_to_id: replyTo?.id ?? null, ...attachment }).select("id").single();
       if (sendError) throw sendError;
+      if (sentMessage) void dispatchNotificationPush("message", sentMessage.id);
       setDraft(""); setFile(null); setReplyTo(null); await loadMessages(false);
     } catch (cause) {
       if (uploaded) await supabase.storage.from(uploaded.bucket).remove([uploaded.path]);

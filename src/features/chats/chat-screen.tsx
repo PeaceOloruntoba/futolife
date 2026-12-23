@@ -7,6 +7,7 @@ import { Avatar, CampusBrand, CommunityHeading } from "@/features/community/ui";
 import { createClient } from "@/lib/supabase/client";
 import { useCommunityUser } from "./use-community-user";
 import { ChatThread } from "./chat-thread";
+import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 
 type Conversation = { id: string; kind: "direct" | "group"; title: string | null; created_at: string; displayName: string; avatarUrl: string | null; peerId: string | null; memberCount: number };
 type Profile = { id: string; display_name: string; avatar_url: string | null; department: string | null };
@@ -31,6 +32,7 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
   const [groupMembers, setGroupMembers] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [callBusy, setCallBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -95,9 +97,19 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
         await supabase.from("conversations").delete().eq("id", created.id).eq("created_by", user.id);
         throw membersError;
       }
+      void dispatchNotificationPush("message", created.id);
       router.push(`/chats/groups/${created.id}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create group."); }
     finally { setCreating(false); }
+  }
+
+  async function startCall(mediaKind: "audio" | "video") {
+    if (!selected) return;
+    setCallBusy(true); setError("");
+    const { data, error: callError } = await createClient().rpc("create_study_call", { p_conversation_id: selected.id, p_media_kind: mediaKind });
+    if (callError) setError(callError.message);
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
+    setCallBusy(false);
   }
 
   const isDetail = Boolean(conversation) || (kind === "group" && createOpen);
@@ -125,7 +137,7 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
         </form>}
         {selected ? <>
           <div className="thread-title"><div><p className="community-kicker">{selected.kind === "group" ? `Group chat / ${selected.memberCount} members` : "Direct message"}</p><h2>{selected.displayName}</h2></div>
-            <Link className="thread-back" href="/chats">← Conversations</Link></div>
+            <div className="thread-call-actions"><button className="community-secondary" disabled={callBusy} onClick={() => void startCall("audio")}>Audio call</button><button className="community-primary" disabled={callBusy} onClick={() => void startCall("video")}>Video call</button><Link className="thread-back" href="/chats">← Conversations</Link></div></div>
           <ChatThread key={selected.id} conversation={selected.id} />
         </> : <div className="chat-empty"><p className="community-kicker">Stay in touch</p><h2>{kind === "group" ? "Start a group chat" : "Choose a conversation"}</h2><p>Message accepted friends or create a group with people you know.</p>
           <Link className="community-primary" href="/chats/friends">Find friends →</Link>
