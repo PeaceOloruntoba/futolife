@@ -3,125 +3,117 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Avatar, CampusBrand, CommunityHeading } from "@/features/community/ui";
+import { Avatar, CampusBrand, CommunityHeading, Toggle } from "@/features/community/ui";
 
 type Member = { id: string; name: string; avatar_url: string | null; sharing_enabled: boolean; is_owner: boolean; today_minutes: number | null; week_minutes: number | null };
-type Goal = { id: string; title: string; due_on: string | null; created_by: string; done_by_me: boolean; done_count: number };
-type Focus = { id: string; started_at: string } | null;
-type Squad = { id: string; name: string; description: string; invite_code: string; is_owner: boolean; sharing_enabled: boolean; members: Member[]; goals: Goal[]; active_focus: Focus };
-type State = { squads: Squad[] };
-const readState = (value: unknown): State => {
-  if (!value || typeof value !== "object") return { squads: [] };
-  const raw = value as { squads?: unknown };
-  return { squads: Array.isArray(raw.squads) ? raw.squads as Squad[] : [] };
-};
+type Goal = { id: string; title: string; done_by_me: boolean; done_count: number; created_by: string };
+type Squad = { id: string; name: string; description: string; invite_code: string; is_owner: boolean; sharing_enabled: boolean; members: Member[]; goals: Goal[]; active_focus: { id: string; started_at: string } | null };
+type SquadState = { squads: Squad[]; current_profile_id: string | null };
+function parseState(value: unknown): SquadState {
+  if (!value || typeof value !== "object") return { squads: [], current_profile_id: null };
+  const raw = value as { squads?: unknown; current_profile_id?: unknown };
+  return { squads: Array.isArray(raw.squads) ? raw.squads as Squad[] : [], current_profile_id: typeof raw.current_profile_id === "string" ? raw.current_profile_id : null };
+}
 
 export function StudySquad() {
   const client = useMemo(() => createClient(), []);
-  const [state, setState] = useState<State>({ squads: [] });
+  const [state, setState] = useState<SquadState>({ squads: [], current_profile_id: null });
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [squadName, setSquadName] = useState("");
-  const [squadDescription, setSquadDescription] = useState("");
+  const [newName, setNewName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
-  const [goalTitle, setGoalTitle] = useState("");
+  const [newGoal, setNewGoal] = useState("");
   const [clock, setClock] = useState(Date.now());
+  const squad = state.squads.find(item => item.id === selectedId) || null;
+  const activeFocus = state.squads.find(item => item.active_focus)?.active_focus || null;
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    const { data, error: loadError } = await client.rpc("get_study_together_state");
-    if (loadError) setError(loadError.message);
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const { data, error: queryError } = await client.rpc("get_study_together_state");
+    if (queryError) setError(queryError.message);
     else {
-      const next = readState(data);
+      const next = parseState(data);
       setState(next);
-      setSelectedId(current => next.squads.some(squad => squad.id === current) ? current : next.squads[0]?.id || "");
+      setSelectedId(current => {
+        const activeSquad = next.squads.find(item => item.active_focus);
+        return activeSquad?.id || (next.squads.some(item => item.id === current) ? current : next.squads[0]?.id || "");
+      });
     }
     setLoading(false);
   }, [client]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    if (!state.squads.some(squad => squad.active_focus)) return;
+    if (!activeFocus) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [state.squads]);
+  }, [activeFocus]);
 
-  const squad = state.squads.find(item => item.id === selectedId) || null;
-  const activeFocus = squad?.active_focus || null;
-  const activeElapsed = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
-  const run = async (action: () => PromiseLike<{ error: { message: string } | null }>, success: string) => {
-    setPending(true); setError(""); setNotice("");
-    try {
-      const result = await action();
-      if (result.error) throw new Error(result.error.message);
-      setNotice(success);
-      await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Study Together could not save that change."); }
-    finally { setPending(false); }
+  const mutate = async (rpc: string, args: Record<string, unknown>, success: string) => {
+    setBusy(true); setError(""); setNotice("");
+    const { error: actionError } = await client.rpc(rpc, args);
+    if (actionError) setError(actionError.message);
+    else { setNotice(success); await refresh(); }
+    setBusy(false);
   };
   const createSquad = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setPending(true); setError(""); setNotice("");
-    const { data, error: createError } = await client.rpc("create_study_squad", { p_name: squadName, p_description: squadDescription });
-    if (createError) setError(createError.message);
-    else { setSquadName(""); setSquadDescription(""); setSelectedId(String(data)); setNotice("Your study squad is ready."); await load(); }
-    setPending(false);
+    event.preventDefault(); setBusy(true); setError("");
+    const { data, error: actionError } = await client.rpc("create_study_squad", { p_name: newName, p_description: "" });
+    if (actionError) setError(actionError.message);
+    else { setNewName(""); setSelectedId(String(data)); setNotice("Your squad is ready."); await refresh(); }
+    setBusy(false);
   };
   const joinSquad = async (event: React.FormEvent) => {
     event.preventDefault();
-    setPending(true); setError(""); setNotice("");
-    const { data, error: joinError } = await client.rpc("join_study_squad", { p_invite_code: inviteCode.trim().toUpperCase() });
-    if (joinError) setError(joinError.message);
-    else { setInviteCode(""); setSelectedId(String(data)); setNotice("You joined the study squad."); await load(); }
-    setPending(false);
+    setBusy(true); setError("");
+    const { data, error: actionError } = await client.rpc("join_study_squad", { p_invite_code: inviteCode.trim().toUpperCase() });
+    if (actionError) setError(actionError.message);
+    else { setInviteCode(""); setSelectedId(String(data)); setNotice("You joined the squad."); await refresh(); }
+    setBusy(false);
   };
   const addGoal = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!squad) return;
-    setPending(true); setError(""); setNotice("");
-    const { error: goalError } = await client.rpc("create_study_squad_goal", { p_squad_id: squad.id, p_title: goalTitle, p_due_on: null });
-    if (goalError) setError(goalError.message);
-    else { setGoalTitle(""); setNotice("Shared goal added."); await load(); }
-    setPending(false);
+    await mutate("create_study_squad_goal", { p_squad_id: squad.id, p_title: newGoal, p_due_on: null }, "Shared goal added.");
+    setNewGoal("");
   };
-  const finishFocus = () => {
-    if (!activeFocus) return;
-    void run(() => client.rpc("finish_study_focus", { p_session_id: activeFocus.id }), "Focus session saved.");
-  };
-  const formatDuration = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const focusSeconds = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
+  const duration = `${String(Math.floor(focusSeconds / 60)).padStart(2, "0")}:${String(focusSeconds % 60).padStart(2, "0")}`;
 
-  return <main className="community-page hub-page hub-subpage study-together-page">
-    <CampusBrand />
-    <CommunityHeading eyebrow="Night Library / Study together" title="Study squad" description="Make a plan, focus together and keep progress visible on your terms." action={<Link className="community-secondary" href="/hub">← Night Library</Link>} />
+  return <main className="community-page hub-page hub-subpage">
+    <CampusBrand /><CommunityHeading eyebrow="Night Library  /  Study squad" title="Study squad" description="Small goals. Stronger streaks." action={<Link className="community-secondary" href="/hub">← Night Library</Link>} />
     {(error || notice) && <p className={error ? "squad-feedback squad-error" : "squad-feedback squad-success"} role={error ? "alert" : "status"}>{error || notice}</p>}
-    {loading && !state.squads.length ? <p role="status">Loading your squads…</p> : <>
-      <section className="community-card squad-setup">
-        <div><p className="community-kicker">Your study circles</p><h2>{state.squads.length ? "Choose a squad" : "Start studying together"}</h2></div>
-        {state.squads.length > 0 && <label className="squad-picker">Current squad<select value={squad?.id || ""} onChange={event => setSelectedId(event.target.value)}>{state.squads.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>}
-        <details><summary>Create a squad</summary><form className="squad-form" onSubmit={createSquad}><label>Squad name<input value={squadName} onChange={event => setSquadName(event.target.value)} minLength={2} maxLength={60} required /></label><label>Description (optional)<input value={squadDescription} onChange={event => setSquadDescription(event.target.value)} maxLength={240} /></label><button className="community-primary" disabled={pending}>Create squad</button></form></details>
-        <details><summary>Join with an invite code</summary><form className="squad-form squad-join-form" onSubmit={joinSquad}><label>Invite code<input value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())} minLength={8} maxLength={8} autoCapitalize="characters" required /></label><button className="community-primary" disabled={pending}>Join squad</button></form></details>
-      </section>
-      {!squad ? <section className="community-card squad-empty"><h2>No squads yet</h2><p>Create a squad or join one with a friend’s invite code. Each squad can have up to 20 members.</p></section> : <div className="squad-layout">
-        <section className="community-card squad-members">
-          <p className="community-kicker">Your circle</p><h2>{squad.name}</h2>{squad.description && <p className="squad-description">{squad.description}</p>}
+    {loading && !state.squads.length ? <p>Loading your squad…</p> : <div className="squad-layout">
+      <section className="community-card squad-members">
+        <p className="community-kicker">{squad?.name || "Study together"}</p><h2>Your squad</h2>
+        {state.squads.length > 1 && <label className="squad-select-label">Switch squad<select value={squad?.id || ""} onChange={event => setSelectedId(event.target.value)}>{state.squads.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+        {!squad ? <div className="squad-onboarding"><p>Start a study circle or join one with an invite code.</p><form onSubmit={createSquad}><label>Squad name<input value={newName} onChange={event => setNewName(event.target.value)} minLength={2} maxLength={60} required /></label><button className="community-primary" disabled={busy}>Create squad</button></form><form onSubmit={joinSquad}><label>Invite code<input value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())} minLength={8} maxLength={8} required /></label><button className="community-secondary" disabled={busy}>Join squad</button></form></div> : <>
+          <Toggle label="Share focus & minutes" checked={squad.sharing_enabled} onChange={enabled => void mutate("set_study_squad_sharing", { p_squad_id: squad.id, p_enabled: enabled }, enabled ? "Progress sharing is on." : "Progress sharing is off.")} />
+          <p className="squad-note">Opt-in: shares your study minutes with this squad.</p>
           <div className="squad-invite"><span>Invite code <strong>{squad.invite_code}</strong></span><button className="community-secondary" onClick={async () => { try { await navigator.clipboard.writeText(squad.invite_code); setNotice("Invite code copied."); } catch { setNotice(`Invite code: ${squad.invite_code}`); } }}>Copy</button></div>
-          <div className="squad-sharing"><div><strong>Share my study progress</strong><small>When off, other members can’t see your focus minutes or leaderboard score.</small></div><button role="switch" aria-checked={squad.sharing_enabled} disabled={pending} onClick={() => void run(() => client.rpc("set_study_squad_sharing", { p_squad_id: squad.id, p_enabled: !squad.sharing_enabled }), squad.sharing_enabled ? "Progress sharing turned off." : "Progress sharing turned on.")}>{squad.sharing_enabled ? "On" : "Off"}</button></div>
-          <p className="community-kicker squad-members-kicker">Members · {squad.members.length}/20</p>
-          {squad.members.map(member => <div className="squad-member" key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={52} /><span><strong>{member.name}{member.is_owner ? " · Owner" : ""}</strong><small>{member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}{member.sharing_enabled && member.week_minutes !== null ? ` · ${member.week_minutes} min this week` : ""}</small></span></div>)}
-          {squad.is_owner ? <button className="community-secondary squad-leave" disabled={pending} onClick={() => { if (window.confirm(`Disband ${squad.name}? This removes the squad, its goals and focus history for every member.`)) void run(() => client.rpc("disband_study_squad", { p_squad_id: squad.id }), "Study squad disbanded."); }}>Disband squad</button> : <button className="community-secondary squad-leave" disabled={pending} onClick={() => void run(() => client.rpc("leave_study_squad", { p_squad_id: squad.id }), "You left the study squad.")}>Leave squad</button>}
-        </section>
-        <section className="community-card squad-goals">
-          <p className="community-kicker">Shared goals</p><h2>What are we working on?</h2>
-          <form className="squad-goal-form" onSubmit={addGoal}><input aria-label="New shared goal" placeholder="e.g. Finish MTH 201 past questions" value={goalTitle} onChange={event => setGoalTitle(event.target.value)} minLength={2} maxLength={160} required /><button className="community-primary" disabled={pending}>Add goal</button></form>
-          {!squad.goals.length ? <p className="squad-empty-note">Add a goal for everyone in the squad.</p> : <div className="squad-goal-list">{squad.goals.map(goal => <label className="squad-goal" key={goal.id}><input type="checkbox" checked={goal.done_by_me} disabled={pending} onChange={event => void run(() => client.rpc("set_study_squad_goal_done", { p_goal_id: goal.id, p_done: event.target.checked }), "Goal progress saved.")} /><span><strong>{goal.title}</strong><small>{goal.done_count} member{goal.done_count === 1 ? "" : "s"} completed{goal.created_by ? ` · added by ${goal.created_by}` : ""}</small></span></label>)}</div>}
-          <div className="squad-focus"><p className="community-kicker">Focus together</p><h3>{activeFocus ? "Your focus session is running" : "Start a shared focus session"}</h3>{activeFocus ? <><strong className="squad-focus-clock">{formatDuration(activeElapsed)}</strong><p>This timer is saved to the server and will keep running if you close this page.</p><button className="community-primary" disabled={pending} onClick={finishFocus}>Finish and save minutes</button></> : <><p>Focus minutes are counted from server time, up to three hours per session.</p><button className="community-primary" disabled={pending} onClick={() => void run(() => client.rpc("start_study_focus", { p_squad_id: squad.id }), "Focus session started.")}>Start focus session</button></>}</div>
-          <p className="community-kicker leaderboard-title">This week · shared minutes</p>
-          {[...squad.members].filter(member => member.week_minutes !== null).sort((a,b) => (b.week_minutes || 0) - (a.week_minutes || 0)).map((member,index) => <p className="leader-row" key={member.id}><b>0{index + 1} · {member.name}</b><b>{member.week_minutes} min</b></p>)}
-          {!squad.members.some(member => member.week_minutes !== null && member.week_minutes > 0) && <p className="squad-empty-note">Turn on progress sharing and complete a focus session to appear here.</p>}
-        </section>
-      </div>}
-    </>}
+          {squad.members.map(member => <div className="squad-member" data-own={member.id === state.current_profile_id} key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={69} /><span><strong>{member.name}{member.is_owner ? " · Owner" : ""}</strong><small>{member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span>
+            {member.id !== state.current_profile_id && <button className="community-secondary" disabled={busy} onClick={() => void mutate("nudge_study_squad_member", { p_squad_id: squad.id, p_profile_id: member.id }, "Study nudge sent.")}>Nudge</button>}
+          </div>)}
+          <details className="squad-manage"><summary>Create or join another squad</summary><form onSubmit={createSquad}><label>Squad name<input value={newName} onChange={event => setNewName(event.target.value)} minLength={2} maxLength={60} required /></label><button className="community-primary" disabled={busy}>Create squad</button></form><form onSubmit={joinSquad}><label>Invite code<input value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())} minLength={8} maxLength={8} required /></label><button className="community-secondary" disabled={busy}>Join squad</button></form></details>
+          <button className="community-secondary squad-leave" disabled={busy} onClick={() => {
+            if (squad.is_owner) {
+              if (window.confirm(`Disband ${squad.name}? This removes its goals and focus history.`)) void mutate("disband_study_squad", { p_squad_id: squad.id }, "Squad disbanded.");
+            } else void mutate("leave_study_squad", { p_squad_id: squad.id }, "You left the squad.");
+          }}>{squad.is_owner ? "Disband squad" : "Leave squad"}</button>
+        </>}
+      </section>
+      <section className="community-card squad-goals">
+        <p className="community-kicker">Today’s goals</p>
+        {squad ? <><form className="squad-goal-form" onSubmit={addGoal}><input aria-label="Add a shared goal" placeholder="Add a squad goal…" value={newGoal} onChange={event => setNewGoal(event.target.value)} minLength={2} maxLength={160} required /><button className="community-primary" disabled={busy}>Add</button></form>
+          {squad.goals.length ? squad.goals.map(goal => <label className="squad-goal" key={goal.id}><input type="checkbox" checked={goal.done_by_me} disabled={busy} onChange={event => void mutate("set_study_squad_goal_done", { p_goal_id: goal.id, p_done: event.target.checked }, "Goal progress saved.")} /><span>{goal.title}<small>{goal.done_count} completed · added by {goal.created_by}</small></span></label>) : <p className="squad-empty-note">Add a goal to get your squad started.</p>}
+          <p className="community-kicker leaderboard-title">Weekly leaderboard</p>
+          {[...squad.members].filter(member => member.week_minutes !== null).sort((a,b) => (b.week_minutes || 0) - (a.week_minutes || 0)).map((member,index) => <p className="leader-row" key={member.id}><b>0{index+1}   {member.name}</b><b>{member.week_minutes} min</b></p>)}
+          {!squad.members.some(member => member.week_minutes !== null && member.week_minutes > 0) && <p className="squad-empty-note">Turn on progress sharing and finish a focus session to show weekly minutes.</p>}
+          <div className="squad-focus-action">{activeFocus ? <><strong>Focus session · {duration}</strong><button className="community-secondary" disabled={busy} onClick={() => void mutate("finish_study_focus", { p_session_id: activeFocus.id }, "Focus minutes saved.")}>Finish session</button></> : <button className="community-secondary" disabled={busy} onClick={() => void mutate("start_study_focus", { p_squad_id: squad.id }, "Focus session started.")}>Start a focus session</button>}</div>
+        </> : <p className="squad-empty-note">Create a squad or join one to set goals and study together.</p>}
+      </section>
+    </div>}
   </main>;
 }

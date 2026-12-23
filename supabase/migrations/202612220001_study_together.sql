@@ -40,6 +40,9 @@ alter table public.study_squad_members enable row level security;
 alter table public.study_squad_goals enable row level security;
 alter table public.study_squad_goal_completions enable row level security;
 alter table public.study_focus_sessions enable row level security;
+alter table public.notifications drop constraint if exists notifications_notification_type_check;
+alter table public.notifications add constraint notifications_notification_type_check
+  check (notification_type in ('friend_request','friend_accepted','message','study_nudge'));
 
 create or replace function public.is_study_squad_member(p_squad_id uuid, p_profile_id uuid)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $$
@@ -101,6 +104,21 @@ begin
   delete from public.study_squads where id=p_squad_id;
 end $$;
 
+create or replace function public.nudge_study_squad_member(p_squad_id uuid,p_profile_id uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_actor uuid := auth.uid(); v_actor_name text;
+begin
+  if v_actor is null or p_profile_id=v_actor or not public.is_study_squad_member(p_squad_id,v_actor) or not public.is_study_squad_member(p_squad_id,p_profile_id) then
+    raise exception 'Choose another member of your study squad.';
+  end if;
+  if exists(select 1 from public.notifications where actor_id=v_actor and recipient_id=p_profile_id and notification_type='study_nudge' and created_at>now()-interval '1 minute') then
+    raise exception 'Give this member a minute before sending another nudge.';
+  end if;
+  select display_name into v_actor_name from public.profiles where id=v_actor;
+  insert into public.notifications(recipient_id,actor_id,actor_name,notification_type,title,summary,target_path,entity_id)
+  values(p_profile_id,v_actor,coalesce(v_actor_name,'FUTO Life member'),'study_nudge','Study squad nudge',coalesce(v_actor_name,'A squad member') || ' is ready to study with you.','/hub/squads',p_squad_id);
+end $$;
+
 create or replace function public.set_study_squad_sharing(p_squad_id uuid,p_enabled boolean) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -152,7 +170,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_user uuid := auth.uid(); v_today timestamptz := date_trunc('day',now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos'; v_week timestamptz := date_trunc('week',now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos'; v_result jsonb;
 begin
   if v_user is null then raise exception 'Sign in to use Study Together.'; end if;
-  select jsonb_build_object('squads',coalesce(jsonb_agg(jsonb_build_object(
+  select jsonb_build_object('current_profile_id',v_user,'squads',coalesce(jsonb_agg(jsonb_build_object(
     'id',s.id,'name',s.name,'description',s.description,'invite_code',s.invite_code,'is_owner',s.owner_id=v_user,'sharing_enabled',mine.sharing_enabled,
     'members',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.display_name,'avatar_url',p.avatar_url,'sharing_enabled',m.sharing_enabled,'is_owner',p.id=s.owner_id,
       'today_minutes',case when m.profile_id=v_user or m.sharing_enabled then coalesce((select sum(f.duration_minutes) from public.study_focus_sessions f where f.squad_id=s.id and f.profile_id=m.profile_id and f.started_at>=v_today and f.ended_at is not null),0) else null end,
@@ -171,6 +189,7 @@ revoke all on function public.create_study_squad(text,text) from public,anon;
 revoke all on function public.join_study_squad(text) from public,anon;
 revoke all on function public.leave_study_squad(uuid) from public,anon;
 revoke all on function public.disband_study_squad(uuid) from public,anon;
+revoke all on function public.nudge_study_squad_member(uuid,uuid) from public,anon;
 revoke all on function public.set_study_squad_sharing(uuid,boolean) from public,anon;
 revoke all on function public.create_study_squad_goal(uuid,text,date) from public,anon;
 revoke all on function public.set_study_squad_goal_done(uuid,boolean) from public,anon;
@@ -181,6 +200,7 @@ grant execute on function public.create_study_squad(text,text) to authenticated;
 grant execute on function public.join_study_squad(text) to authenticated;
 grant execute on function public.leave_study_squad(uuid) to authenticated;
 grant execute on function public.disband_study_squad(uuid) to authenticated;
+grant execute on function public.nudge_study_squad_member(uuid,uuid) to authenticated;
 grant execute on function public.set_study_squad_sharing(uuid,boolean) to authenticated;
 grant execute on function public.create_study_squad_goal(uuid,text,date) to authenticated;
 grant execute on function public.set_study_squad_goal_done(uuid,boolean) to authenticated;
