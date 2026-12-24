@@ -96,7 +96,7 @@ export function StudySquad() {
     setBusy(true); setError("");
     const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: mediaKind });
     if (callError) setError(callError.message);
-    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/hub/focus/${data}`); }
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
     setBusy(false);
   };
   const focusSeconds = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;

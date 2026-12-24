@@ -40,8 +40,9 @@ export function FocusRoom({ session }: { session: string }) {
   }, [client]);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    const timer = window.setInterval(() => { setClock(Date.now()); void refresh(); }, 15_000);
-    return () => window.clearInterval(timer);
+    const clockTimer = window.setInterval(() => setClock(Date.now()), 1000);
+    const refreshTimer = window.setInterval(() => void refresh(), 15_000);
+    return () => { window.clearInterval(clockTimer); window.clearInterval(refreshTimer); };
   }, [refresh]);
 
   async function action(fn: "start_study_focus" | "finish_study_focus", args: Record<string, string>) {
@@ -56,7 +57,7 @@ export function FocusRoom({ session }: { session: string }) {
     setBusy(true); setError("");
     const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: kind });
     if (callError) setError(callError.message);
-    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/hub/focus/${data}`); }
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
     setBusy(false);
   }
   const title = session === "new" ? "Focus session" : session.replaceAll("-", " ").toUpperCase();
