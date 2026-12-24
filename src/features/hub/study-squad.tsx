@@ -26,12 +26,13 @@ export function StudySquad() {
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [calling, setCalling] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [newName, setNewName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [newGoal, setNewGoal] = useState("");
-  const [clock, setClock] = useState(Date.now());
+  const [clock, setClock] = useState(() => Date.now());
   const squad = state.squads.find(item => item.id === selectedId) || null;
   const activeFocus = state.squads.find(item => item.active_focus)?.active_focus || null;
 
@@ -51,7 +52,10 @@ export function StudySquad() {
     if (!requestsError && Array.isArray(requests)) setJoinRequests(requests as JoinRequest[]);
     setLoading(false);
   }, [client]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
   useEffect(() => {
     if (!activeFocus) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -93,11 +97,11 @@ export function StudySquad() {
   };
   const startCall = async (mediaKind: "audio" | "video") => {
     if (!squad) return;
-    setBusy(true); setError("");
-    const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: mediaKind });
+    setBusy(true); setCalling(mediaKind); setError("");
+    const { data, error: callError } = await client.rpc("start_study_squad_call", { p_squad_id: squad.id, p_media_kind: mediaKind });
     if (callError) setError(callError.message);
     else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
-    setBusy(false);
+    setBusy(false); setCalling("");
   };
   const focusSeconds = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
   const duration = `${String(Math.floor(focusSeconds / 60)).padStart(2, "0")}:${String(focusSeconds % 60).padStart(2, "0")}`;
@@ -133,7 +137,7 @@ export function StudySquad() {
           {[...squad.members].filter(member => member.week_minutes !== null).sort((a,b) => (b.week_minutes || 0) - (a.week_minutes || 0)).map((member,index) => <p className="leader-row" key={member.id}><b>0{index+1}   {member.name}</b><b>{member.week_minutes} min</b></p>)}
           {!squad.members.some(member => member.week_minutes !== null && member.week_minutes > 0) && <p className="squad-empty-note">Turn on progress sharing and finish a focus session to show weekly minutes.</p>}
           <div className="squad-focus-action">{activeFocus ? <><strong>Focus session · {duration}</strong><button className="community-secondary" disabled={busy} onClick={() => void mutate("finish_study_focus", { p_session_id: activeFocus.id }, "Focus minutes saved.")}>Finish session</button></> : <button className="community-secondary" disabled={busy} onClick={() => void mutate("start_study_focus", { p_squad_id: squad.id }, "Focus session started.")}>Start a focus session</button>}</div>
-          <div className="squad-call-actions"><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("audio")}>Start audio group call</button><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("video")}>Start video group call</button></div>
+          <div className="squad-call-actions"><button className="community-secondary" disabled={busy} onClick={() => void startCall("audio")}>{calling === "audio" ? "Opening audio call…" : "Start audio group call"}</button><button className="community-secondary" disabled={busy} onClick={() => void startCall("video")}>{calling === "video" ? "Opening video call…" : "Start video group call"}</button></div>
         </> : <p className="squad-empty-note">Create a squad or join one to set goals and study together.</p>}
       </section>
     </div>}

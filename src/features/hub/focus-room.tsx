@@ -17,9 +17,10 @@ export function FocusRoom({ session }: { session: string }) {
   const client = useMemo(() => createClient(), []);
   const [state, setState] = useState<FocusState>({ squads: [] });
   const [squadId, setSquadId] = useState("");
-  const [clock, setClock] = useState(Date.now());
+  const [clock, setClock] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [calling, setCalling] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const squad = state.squads.find(item => item.id === squadId) || null;
@@ -38,7 +39,10 @@ export function FocusRoom({ session }: { session: string }) {
     }
     setLoading(false);
   }, [client]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
   useEffect(() => {
     const clockTimer = window.setInterval(() => setClock(Date.now()), 1000);
     const refreshTimer = window.setInterval(() => void refresh(), 15_000);
@@ -54,11 +58,11 @@ export function FocusRoom({ session }: { session: string }) {
   }
   async function startCall(kind: "audio" | "video") {
     if (!squad) return;
-    setBusy(true); setError("");
-    const { data, error: callError } = await client.rpc("create_study_call", { p_squad_id: squad.id, p_media_kind: kind });
+    setBusy(true); setCalling(kind); setError("");
+    const { data, error: callError } = await client.rpc("start_study_squad_call", { p_squad_id: squad.id, p_media_kind: kind });
     if (callError) setError(callError.message);
     else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
-    setBusy(false);
+    setBusy(false); setCalling("");
   }
   const title = session === "new" ? "Focus session" : session.replaceAll("-", " ").toUpperCase();
   return <main className="community-page hub-page hub-subpage focus-page">
@@ -71,7 +75,7 @@ export function FocusRoom({ session }: { session: string }) {
         <div className="focus-session-clock">{activeFocus ? time : "25:00"}</div>
         <p>{activeFocus ? "Your session is being timed on the server. You can leave and come back." : "Start when you’re ready. Focus time counts toward your squad’s weekly minutes."}</p>
         {activeFocus ? <button className="community-primary" disabled={busy} onClick={() => void action("finish_study_focus", { p_session_id: activeFocus.id })}>Finish session</button> : <button className="community-primary" disabled={busy || !squad} onClick={() => squad && void action("start_study_focus", { p_squad_id: squad.id })}>Start focus session</button>}
-        {squad && <div className="focus-call-actions"><p className="community-kicker">Study together</p><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("audio")}>Start audio call</button><button className="community-secondary" disabled={busy || squad.members.length < 2} onClick={() => void startCall("video")}>Start group call</button></div>}
+        {squad && <div className="focus-call-actions"><p className="community-kicker">Study together</p><button className="community-secondary" disabled={busy} onClick={() => void startCall("audio")}>{calling === "audio" ? "Opening audio call…" : "Start audio call"}</button><button className="community-secondary" disabled={busy} onClick={() => void startCall("video")}>{calling === "video" ? "Opening video call…" : "Start group call"}</button></div>}
       </section>
       <aside className="community-card focus-members"><p className="community-kicker">{squad?.name || "Squad"} / Members</p><h2>Studying together</h2>
         {squad?.members.map(member => <div className="focus-live-member" key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={52} /><span><strong>{member.name}</strong><small>{member.focus_active ? "● Focus session active" : member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span></div>)}

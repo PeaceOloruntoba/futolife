@@ -1,2 +1,2 @@
-import { ClassScheduler } from "@/features/hub/class-scheduler";
-export default function Page() { return <ClassScheduler />; }
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/hub"); }

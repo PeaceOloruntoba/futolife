@@ -48,8 +48,12 @@ export function CallRoom({ callId }: { callId: string }) {
     return data as Call;
   }, [callId, supabase]);
   useEffect(() => {
-    if (authLoading || !user) { if (!authLoading) { setError("Sign in to join this call."); setLoading(false); } return; }
-    void refreshCall().catch(cause => setError(cause instanceof Error ? cause.message : "Call unavailable.")).finally(() => setLoading(false));
+    if (authLoading) return;
+    const timer = window.setTimeout(() => {
+      if (!user) { setError("Sign in to join this call."); setLoading(false); return; }
+      void refreshCall().catch(cause => setError(cause instanceof Error ? cause.message : "Call unavailable.")).finally(() => setLoading(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [authLoading, user, refreshCall]);
 
   const sendSignal = useCallback(async (recipientId: string, payload: Signal["payload"]) => {
@@ -99,7 +103,6 @@ export function CallRoom({ callId }: { callId: string }) {
   useEffect(() => {
     if (!localStream || !user) return;
     let alive = true;
-    let timer: number;
     const ensureOffers = async (latest: Call) => {
       for (const participant of latest.participants) {
         if (!alive || participant.id === user.id || user.id > participant.id || peers.current.has(participant.id)) continue;
@@ -148,7 +151,7 @@ export function CallRoom({ callId }: { callId: string }) {
         }
       } catch (cause) { setError(cause instanceof Error ? cause.message : "Call connection was interrupted."); }
     };
-    void poll(); timer = window.setInterval(() => void poll(), 900);
+    void poll(); const timer = window.setInterval(() => void poll(), 900);
     return () => { alive = false; window.clearInterval(timer); };
   }, [callId, createPeer, iceServers, localStream, refreshCall, sendSignal, supabase, user]);
 
@@ -161,7 +164,7 @@ export function CallRoom({ callId }: { callId: string }) {
   }
   const host = Boolean(user && call?.created_by === user.id);
   const participantIds = new Set(call?.participants.map(item => item.id) || []);
-  return <main className="community-page call-page"><CampusBrand /><CommunityHeading eyebrow={call?.squad_id ? "Study together / Group call" : "Chats / Call"} title={call?.media_kind === "audio" ? "Audio call" : "Video call"} description={call ? `${call.participants.length} of 6 participants` : "Secure member call"} action={<Link className="community-secondary" href={call?.squad_id ? "/hub/squads" : "/chats"}>← Back</Link>} />
+  return <main className="community-page call-page"><CampusBrand /><CommunityHeading eyebrow={call && !call.conversation_id ? "Study together / Group call" : "Chats / Call"} title={call?.media_kind === "audio" ? "Audio call" : "Video call"} description={call ? `${call.participants.length} of 6 participants` : "Secure member call"} action={<Link className="community-secondary" href={call?.squad_id ? "/hub/squads" : call?.conversation_id ? "/chats" : "/hub"}>← Back</Link>} />
     {loading ? <p role="status">Loading call…</p> : call ? <section className="community-card call-shell">
       {call.status === "ended" && <p>This call has ended.</p>}
       {!localStream && call.status !== "ended" && <div className="call-invitation"><p className="community-kicker">{host ? "Your call is ready" : "You have been invited"}</p><h2>{host ? "Waiting for your group" : "Join this call?"}</h2><p>Microphone{call.media_kind === "video" ? " and camera" : ""} access starts when you join.</p><button className="community-primary" disabled={connecting} onClick={() => void connect()}>{connecting ? "Connecting…" : "Join call"}</button>{!host && <button className="community-secondary" disabled={connecting} onClick={() => void supabase.rpc("decline_study_call", { p_call_id: callId }).then(() => setError("Call declined."))}>Decline</button>}</div>}
