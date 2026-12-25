@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiPhoneCall, FiVideo } from "react-icons/fi";
+import { CallIconButton } from "@/features/calls/call-controls";
 import { createClient } from "@/lib/supabase/client";
 import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 import { Avatar, CampusBrand, CommunityHeading, Toggle } from "@/features/community/ui";
@@ -100,7 +102,7 @@ export function StudySquad() {
     setBusy(true); setCalling(mediaKind); setError("");
     const { data, error: callError } = await client.rpc("start_study_squad_call", { p_squad_id: squad.id, p_media_kind: mediaKind });
     if (callError) setError(callError.message);
-    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}?start=1`); }
     setBusy(false); setCalling("");
   };
   const focusSeconds = activeFocus ? Math.max(0, Math.floor((clock - new Date(activeFocus.started_at).getTime()) / 1000)) : 0;
@@ -137,7 +139,7 @@ export function StudySquad() {
           {[...squad.members].filter(member => member.week_minutes !== null).sort((a,b) => (b.week_minutes || 0) - (a.week_minutes || 0)).map((member,index) => <p className="leader-row" key={member.id}><b>0{index+1}   {member.name}</b><b>{member.week_minutes} min</b></p>)}
           {!squad.members.some(member => member.week_minutes !== null && member.week_minutes > 0) && <p className="squad-empty-note">Turn on progress sharing and finish a focus session to show weekly minutes.</p>}
           <div className="squad-focus-action">{activeFocus ? <><strong>Focus session · {duration}</strong><button className="community-secondary" disabled={busy} onClick={() => void mutate("finish_study_focus", { p_session_id: activeFocus.id }, "Focus minutes saved.")}>Finish session</button></> : <button className="community-secondary" disabled={busy} onClick={() => void mutate("start_study_focus", { p_squad_id: squad.id }, "Focus session started.")}>Start a focus session</button>}</div>
-          <div className="squad-call-actions"><button className="community-secondary" disabled={busy} onClick={() => void startCall("audio")}>{calling === "audio" ? "Opening audio call…" : "Start audio group call"}</button><button className="community-secondary" disabled={busy} onClick={() => void startCall("video")}>{calling === "video" ? "Opening video call…" : "Start video group call"}</button></div>
+          <div className="squad-call-actions"><CallIconButton icon={FiPhoneCall} label="Start audio group call" disabled={busy} onClick={() => void startCall("audio")} /><CallIconButton icon={FiVideo} label="Start video group call" disabled={busy} onClick={() => void startCall("video")} />{calling && <span role="status">Opening call…</span>}</div>
         </> : <p className="squad-empty-note">Create a squad or join one to set goals and study together.</p>}
       </section>
     </div>}

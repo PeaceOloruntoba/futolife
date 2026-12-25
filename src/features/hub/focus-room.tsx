@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiPhoneCall, FiVideo } from "react-icons/fi";
+import { CallIconButton } from "@/features/calls/call-controls";
 import { useRouter } from "next/navigation";
 import { Avatar, CampusBrand, CommunityHeading } from "@/features/community/ui";
 import { createClient } from "@/lib/supabase/client";
@@ -61,7 +63,7 @@ export function FocusRoom({ session }: { session: string }) {
     setBusy(true); setCalling(kind); setError("");
     const { data, error: callError } = await client.rpc("start_study_squad_call", { p_squad_id: squad.id, p_media_kind: kind });
     if (callError) setError(callError.message);
-    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}`); }
+    else { void dispatchNotificationPush("call_invite", String(data)); router.push(`/calls/${data}?start=1`); }
     setBusy(false); setCalling("");
   }
   const title = session === "new" ? "Focus session" : session.replaceAll("-", " ").toUpperCase();
@@ -75,7 +77,7 @@ export function FocusRoom({ session }: { session: string }) {
         <div className="focus-session-clock">{activeFocus ? time : "25:00"}</div>
         <p>{activeFocus ? "Your session is being timed on the server. You can leave and come back." : "Start when you’re ready. Focus time counts toward your squad’s weekly minutes."}</p>
         {activeFocus ? <button className="community-primary" disabled={busy} onClick={() => void action("finish_study_focus", { p_session_id: activeFocus.id })}>Finish session</button> : <button className="community-primary" disabled={busy || !squad} onClick={() => squad && void action("start_study_focus", { p_squad_id: squad.id })}>Start focus session</button>}
-        {squad && <div className="focus-call-actions"><p className="community-kicker">Study together</p><button className="community-secondary" disabled={busy} onClick={() => void startCall("audio")}>{calling === "audio" ? "Opening audio call…" : "Start audio call"}</button><button className="community-secondary" disabled={busy} onClick={() => void startCall("video")}>{calling === "video" ? "Opening video call…" : "Start group call"}</button></div>}
+        {squad && <div className="focus-call-actions"><p className="community-kicker">Study together</p><CallIconButton icon={FiPhoneCall} label="Start audio call" disabled={busy} onClick={() => void startCall("audio")} /><CallIconButton icon={FiVideo} label="Start video call" disabled={busy} onClick={() => void startCall("video")} />{calling && <span role="status">Opening call…</span>}</div>}
       </section>
       <aside className="community-card focus-members"><p className="community-kicker">{squad?.name || "Squad"} / Members</p><h2>Studying together</h2>
         {squad?.members.map(member => <div className="focus-live-member" key={member.id}><Avatar name={member.name} avatarUrl={member.avatar_url} size={52} /><span><strong>{member.name}</strong><small>{member.focus_active ? "● Focus session active" : member.today_minutes === null ? "Progress private" : `${member.today_minutes} min today`}</small></span></div>)}
