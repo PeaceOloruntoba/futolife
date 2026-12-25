@@ -2,6 +2,7 @@
 
 
 import { LoadingState } from "@/components/loading-state";
+import { ProfileDetails } from "./profile-details";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -94,8 +95,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
     {error && <p className="community-card" role="alert">{error}</p>}
     {mode === "profile" ? <section className="community-card friends-card profile-card">
       {loading ? <LoadingState label="Loading profile" /> : target ? <>
-        <Avatar name={target.display_name} avatarUrl={target.avatar_url} size={90} /><h2>{target.display_name}</h2>
-        <p>{target.department || "FUTO Life member"}</p>{target.bio && <p>{target.bio}</p>}
+        <ProfileDetails key={target.id} profile={target} />
         {relationship?.status === "accepted" ? <button className="community-primary" disabled={busy === target.id} onClick={() => void openDirect(target)}>Message →</button> :
           relationship?.status === "pending" ? <p>{relationship.requester_id === user?.id ? "Friend request sent" : "This member has sent you a friend request."}</p> :
             <button className="community-primary" disabled={busy === target.id} onClick={() => void sendRequest(target)}>{busy === target.id ? "Sending…" : "Add friend →"}</button>}
@@ -113,7 +113,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
       <div className="friends-toolbar"><h2>Your friends</h2><Link className="community-secondary" href="/chats/friends/requests">Requests {incoming.length ? `(${incoming.length})` : "→"}</Link></div>
       {loading ? <LoadingState label="Loading friends" /> : <>
         {profiles.filter(person => acceptedIds.has(person.id) && person.id !== user?.id).map(person => <div className="member-row" key={person.id}>
-          <Avatar name={person.display_name} avatarUrl={person.avatar_url} size={49} /><span><strong>{person.display_name}</strong><small>{person.department ?? "FUTO Life member"}</small></span>
+          <Link className="friend-profile-link" href={`/chats/friends/${person.id}`}><Avatar name={person.display_name} avatarUrl={person.avatar_url} size={49} /><span><strong>{person.display_name}</strong><small>{person.department ?? "FUTO Life member"}</small></span></Link>
           <button className="community-secondary" disabled={busy === person.id} onClick={() => void openDirect(person)}>Message</button>
           <Link className="community-secondary" href={`/chats/friends/${person.id}`}>View</Link>
         </div>)}
@@ -121,7 +121,7 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
         <label className="friend-search">Find people<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search names" /></label>
         {visibleProfiles.filter(person => !acceptedIds.has(person.id)).map(person => {
           const relationshipStatus = statusFor(person.id);
-          return <div className="member-row" key={person.id}><Avatar name={person.display_name} avatarUrl={person.avatar_url} size={49} /><span><strong>{person.display_name}</strong><small>{person.department ?? "FUTO Life member"}</small></span>
+          return <div className="member-row" key={person.id}><Link className="friend-profile-link" href={`/chats/friends/${person.id}`}><Avatar name={person.display_name} avatarUrl={person.avatar_url} size={49} /><span><strong>{person.display_name}</strong><small>{person.department ?? "FUTO Life member"}</small></span></Link>
             {relationshipStatus?.status === "pending" ? <small>{relationshipStatus.requester_id === user?.id ? "Request sent" : "Request received"}</small> : <button className="community-primary" disabled={busy === person.id} onClick={() => void sendRequest(person)}>{busy === person.id ? "Sending…" : "Add friend"}</button>}
             <Link className="community-secondary" href={`/chats/friends/${person.id}`}>View</Link>
           </div>;

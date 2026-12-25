@@ -229,6 +229,19 @@
 
 .profile-avatar { display: inline-grid; place-items: center; flex: 0 0 auto; overflow: hidden; border-radius: 50%; background: #d5dfd5; color: #456055; font-size: 1.2em; }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.friend-profile-link, .thread-profile-link { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.thread-profile-link { flex: 1; }
+.media-expand-trigger { display: inline-block; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.media-viewer { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 45px 16px 16px; border: 0; background: #101b16; color: white; }
+.media-viewer[open] { display: grid; place-items: center; }
+.media-viewer::backdrop { background: #101b16cc; }
+.media-viewer > img, .media-viewer > video { max-width: 100%; max-height: calc(100dvh - 70px); object-fit: contain; }
+.media-viewer-close { position: absolute; top: 12px; right: 16px; width: 36px; height: 36px; display: grid; place-items: center; background: #354b3c; color: white; border: 0; border-radius: 50%; cursor: pointer; }
+.profile-details { display: grid; gap: 10px; width: 100%; }
+.profile-details > div { display: grid; gap: 3px; }
+.profile-details dt { font-size: 12px; font-weight: 700; color: var(--soft-ink); }
+.profile-details dd { margin: 0; overflow-wrap: anywhere; }
+.profile-details a { text-decoration: underline; }
 .chat-spaces nav { display: flex; flex-direction: column; gap: 8px; }
 .chat-spaces .space-link { padding: 12px 10px; border-radius: 12px; gap: 12px; }
 .chat-spaces .space-link:hover, .chat-spaces .space-link[aria-current="page"] { background: rgb(70 100 80 / 10%); }

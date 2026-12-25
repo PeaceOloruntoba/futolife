@@ -142,7 +142,9 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
         </form>}
         {selected ? <>
           <div className="thread-title"><Link className="thread-back" href="/chats" aria-label="Back to conversations" title="Back"><FiArrowLeft /></Link>
-            <ProfileAvatar name={selected.displayName} url={selected.avatarUrl} size={40} /><h2>{selected.displayName}</h2>
+            {selected.peerId ? <Link className="thread-profile-link" href={`/chats/friends/${selected.peerId}`}>
+              <ProfileAvatar name={selected.displayName} url={selected.avatarUrl} size={40} /><h2>{selected.displayName}</h2>
+            </Link> : <><ProfileAvatar name={selected.displayName} url={selected.avatarUrl} size={40} /><h2>{selected.displayName}</h2></>}
             <div className="thread-call-actions"><CallIconButton icon={FiPhoneCall} label="Start audio call" disabled={callBusy} onClick={() => void startCall("audio")} /><CallIconButton icon={FiVideo} label="Start video call" disabled={callBusy} onClick={() => void startCall("video")} />{callBusy && <span role="status">Calling…</span>}</div></div>
           <ChatThread key={selected.id} conversation={selected.id} />
         </> : <div className="chat-empty"><p className="community-kicker">Stay in touch</p><h2>{kind === "group" ? "Start a group chat" : "Choose a conversation"}</h2><p>Message accepted friends or create a group with people you know.</p>
