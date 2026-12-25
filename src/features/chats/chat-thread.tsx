@@ -148,6 +148,7 @@ export function ChatThread({ conversation }: { conversation: string }) {
   }
   async function remove(message: Message) {
     if (!user || message.sender_id !== user.id) return;
+    if (!window.confirm("Delete this message for everyone?")) return;
     const { error: deleteError } = await createClient().from("messages").update({ is_deleted: true }).eq("id", message.id).eq("sender_id", user.id);
     if (deleteError) setError(deleteError.message); else await loadMessages(false);
   }

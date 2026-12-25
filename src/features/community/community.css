@@ -195,11 +195,11 @@
 .incoming-call {
   position: fixed; z-index: 90; right: 20px; bottom: 90px; display: flex; align-items: center;
   flex-wrap: wrap; gap: 12px; max-width: min(440px,calc(100vw - 28px)); padding: 14px;
-  border: 2px solid var(--edge); border-radius: 16px; background: var(--paper);
-  color: var(--ink); box-shadow: 4px 5px 0 var(--edge);
+  border: 2px solid #486052; border-radius: 16px; background: #20372c;
+  color: #f8efdf; box-shadow: 0 8px 28px rgb(0 0 0 / 35%);
 }
 .incoming-call-info { display: grid; flex: 1; min-width: 100px; }
-.incoming-call-info span { font-size: 13px; color: var(--soft-ink); }
+.incoming-call-info span { font-size: 13px; color: #c4d2c6; }
 .incoming-call-actions, .squad-call-actions, .thread-call-actions { display: flex; align-items: center; gap: 9px; }
 .call-picker-backdrop { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; background: #142722a8; }
 .call-picker { width: min(440px,100%); max-height: min(75vh,650px); overflow: auto; padding: 18px; }
