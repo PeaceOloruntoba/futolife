@@ -74,30 +74,12 @@ export function FriendsScreen({ mode = "list", profile }: { mode?: "list" | "req
     setBusy(person.id); setError("");
     try {
       const supabase = createClient();
-      const { data: memberships, error: membershipError } = await supabase.from("conversation_members").select("conversation_id").eq("profile_id", user.id);
-      if (membershipError) throw membershipError;
-      const ids = (memberships ?? []).map(row => row.conversation_id);
-      if (ids.length) {
-        const { data: conversations, error: conversationError } = await supabase.from("conversations").select("id").in("id", ids).eq("kind", "direct");
-        if (conversationError) throw conversationError;
-        const directIds = (conversations ?? []).map(row => row.id);
-        if (directIds.length) {
-          const { data: members, error: membersError } = await supabase.from("conversation_members").select("conversation_id,profile_id").in("conversation_id", directIds);
-          if (membersError) throw membersError;
-          const existing = directIds.find(id => {
-            const pair = (members ?? []).filter(row => row.conversation_id === id).map(row => row.profile_id);
-            return pair.length === 2 && pair.includes(user.id) && pair.includes(person.id);
-          });
-          if (existing) { router.push(`/chats/direct/${existing}`); return; }
-        }
-      }
-      const { data: conversation, error: createError } = await supabase.from("conversations").insert({ kind: "direct", title: null, created_by: user.id }).select("id").single();
-      if (createError || !conversation) throw createError ?? new Error("Could not create conversation.");
-      const { error: membersError } = await supabase.from("conversation_members").insert([{ conversation_id: conversation.id, profile_id: user.id }, { conversation_id: conversation.id, profile_id: person.id }]);
-      if (membersError) throw membersError;
-      void dispatchNotificationPush("message", conversation.id, person.id);
-      router.push(`/chats/direct/${conversation.id}`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start a conversation."); }
+      const { data: conversationId, error: createError } = await supabase.rpc("open_direct_conversation", { other_profile: person.id });
+      if (createError) throw createError;
+      if (!conversationId) throw new Error("Could not start a conversation.");
+      void dispatchNotificationPush("message", conversationId, person.id);
+      router.push("/chats/direct/" + conversationId);
+    } catch (cause) { setError(cause && typeof cause === "object" && "message" in cause ? String(cause.message) : "Could not start a conversation."); }
     finally { setBusy(""); }
   }
 

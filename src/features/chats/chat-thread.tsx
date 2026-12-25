@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import Image from "next/image";
 import { ProfileAvatar } from "./profile-avatar";
 import { AudioPlayer } from "./audio-player";
+import { MediaViewer } from "./media-viewer";
 import { FiMoreHorizontal, FiCornerUpLeft, FiEdit2, FiTrash2, FiEyeOff, FiPaperclip, FiSend } from "react-icons/fi";
 import { createClient } from "@/lib/supabase/client";
 import { useCommunityUser } from "./use-community-user";
@@ -198,8 +199,8 @@ export function ChatThread({ conversation }: { conversation: string }) {
             {editing === message.id ? <form className="message-edit-form" onSubmit={event => { event.preventDefault(); void edit(message); }}><input value={editDraft} maxLength={4000} onChange={event => setEditDraft(event.target.value)} /><button className="community-primary">Save</button><button className="message-action" type="button" onClick={() => setEditing(null)}>Cancel</button></form> :
               (message.is_deleted || message.message_kind === "text" || (message.body && message.body !== message.attachment_name)) &&
               <p>{message.is_deleted ? "This message was deleted" : message.body}{message.edited_at && !message.is_deleted ? <small className="edited-label"> (edited)</small> : null}</p>}
-            {!message.is_deleted && message.attachment_url && message.message_kind === "image" && <Image className="message-attachment-image" src={message.attachment_url} alt={message.attachment_name ?? "Chat attachment"} width={720} height={480} unoptimized />}
-            {!message.is_deleted && message.attachment_url && message.message_kind === "video" && <video className="message-attachment-media" controls src={message.attachment_url} />}
+            {!message.is_deleted && message.attachment_url && message.message_kind === "image" && <MediaViewer src={message.attachment_url} kind="image" label={message.attachment_name ?? "Chat image"}><Image className="message-attachment-image" src={message.attachment_url} alt={message.attachment_name ?? "Chat attachment"} width={720} height={480} unoptimized /></MediaViewer>}
+            {!message.is_deleted && message.attachment_url && message.message_kind === "video" && <MediaViewer src={message.attachment_url} kind="video" label={message.attachment_name ?? "Chat video"}><video className="message-attachment-media" src={message.attachment_url} preload="metadata" muted /></MediaViewer>}
             {!message.is_deleted && message.attachment_url && message.message_kind === "voice" && <AudioPlayer src={message.attachment_url} />}
             {!message.is_deleted && message.attachment_url && message.message_kind === "document" && <a className="message-attachment-link" href={message.attachment_url} target="_blank" rel="noreferrer">{message.attachment_name || "Open document"} ↗</a>}
           </div>
