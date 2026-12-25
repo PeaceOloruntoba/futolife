@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -55,7 +57,7 @@ export function StudyRoom({ roomId }: { roomId: string }) {
       description={room ? `${room.department} · ${room.level} level` : undefined}
       action={<Link className="community-secondary" href="/hub">← Night Library</Link>} />
     {error && <p role="alert" className="squad-error">{error}</p>}
-    {loading ? <p role="status">Loading room…</p> : !room ? <p>Room unavailable or closed.</p> :
+    {loading ? <LoadingState label="Loading room" /> : !room ? <p>Room unavailable or closed.</p> :
       <section className="community-card squad-onboarding room-form">
         <p className="community-kicker">{room.course_code || "Study room"}</p>
         <h2>Students · {room.members.length}/{room.max_students}</h2>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState, ButtonSpinner } from "@/components/loading-state";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
@@ -98,7 +100,7 @@ export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
         <nav className="settings-tabs" aria-label="Settings sections">{settingsTabs.map(item =>
           <Link key={item} href={`/me/${item.toLowerCase()}`} aria-current={item === tab ? "page" : undefined}>{item}</Link>)}</nav>
         <section className="settings-content">
-          {loading ? <p role="status">Loading your settings…</p> : <SettingsContent tab={tab} value={value} update={update} />}
+          {loading ? <LoadingState label="Loading your settings" /> : <SettingsContent tab={tab} value={value} update={update} />}
           {tab === "Profile" && <Link className="settings-tour-link" href="/tour?from=me">Replay campus tour  ↗</Link>}
           {tab === "Profile" && <div className="settings-resource-links">
             <Link href="/activities">Activities</Link><Link href="/leaderboard">Leaderboard</Link>
@@ -106,7 +108,7 @@ export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
           </div>}
           {tab === "Profile" && <button className="community-secondary settings-save" onClick={async () => { await createClient().auth.signOut(); window.location.assign("/"); }}>Sign out</button>}
           {error && <p role="alert">{error}</p>}
-          <button className="community-primary settings-save" onClick={() => void save()} disabled={loading || saving}>{saving ? "Saving…" : saved ? "Settings saved ✓" : "Save settings →"}</button>
+          <button className="community-primary settings-save" onClick={() => void save()} disabled={loading || saving}>{saving ? <ButtonSpinner /> : saved ? "Settings saved ✓" : "Save settings →"}</button>
           <span role="status" className="sr-only">{saved ? "Settings saved to your account." : ""}</span>
         </section>
       </div>

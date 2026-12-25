@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -100,7 +102,7 @@ export function NotificationCenter() {
     <button className="community-secondary" disabled={busy} onClick={() => void togglePush()}>{busy ? "Updating…" : pushEnabled ? "Turn off browser push" : "Enable browser push"}</button>
     {error && <p role="alert" className="notification-error">{error}</p>}{status && <p role="status">{status}</p>}
     <p className="community-kicker notification-inbox-title">Recent notifications</p>
-    {loading ? <p role="status">Loading notifications…</p> : items.length ? <div className="notification-list">{items.map(item => <article className="notification-item" data-unread={!item.read_at} key={item.id}>
+    {loading ? <LoadingState label="Loading notifications" /> : items.length ? <div className="notification-list">{items.map(item => <article className="notification-item" data-unread={!item.read_at} key={item.id}>
       <div><strong>{item.title}</strong><p>{item.summary}</p><small>{new Date(item.created_at).toLocaleString()}</small></div>
       <Link href={item.target_path || "/me/notifications"} onClick={() => void markRead(item)}>Open →</Link>
     </article>)}</div> : <p>No notifications yet.</p>}

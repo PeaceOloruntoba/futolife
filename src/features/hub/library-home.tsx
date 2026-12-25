@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CampusBrand } from "@/features/community/ui";
@@ -68,7 +70,7 @@ export function LibraryHome({ mode = "library" }: { mode?: "library" | "sessions
           <option value="">Level</option>{LEVELS.map(v => <option key={v} value={v}>{v} level</option>)}
         </select>
       </div>
-      {loading ? <p role="status">Loading study rooms…</p> : <>
+      {loading ? <LoadingState label="Loading study rooms" /> : <>
         <div className="room-cards">{visible.map(room => <article className="community-card room-card" key={room.id}>
           <p className="community-kicker">{room.course_code || room.department} / {room.level} level</p>
           <h2><span className="desktop-label">{room.course_code || room.title}</span><span className="mobile-label">{room.title}</span></h2>
@@ -82,7 +84,7 @@ export function LibraryHome({ mode = "library" }: { mode?: "library" | "sessions
     <section className="library-rooms">
       <div className="library-section-heading"><p className="community-kicker">● Study squads</p>
         <Link className="library-all-rooms" href="/hub/squads">Manage squads →</Link></div>
-      {loading ? <p role="status">Loading squads…</p> : <>
+      {loading ? null : <>
         <div className="room-cards">{squads.map(squad => <article className="community-card room-card" key={squad.id}>
           <p className="community-kicker">Study squad</p><h2>{squad.name}</h2>
           {squad.description && <strong>{squad.description}</strong>}

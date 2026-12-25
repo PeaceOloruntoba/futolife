@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import { useEffect, useState, type FormEvent } from "react";
 import { makeSlug, type Category } from "@/features/editorial/content-data";
 import { createClient } from "@/lib/supabase/client";
@@ -34,7 +36,7 @@ export function AdminCategories() {
     <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Slug</th><th>Description</th><th>Action</th></tr></thead>
       <tbody>{categories.map(category => <tr key={category.id}><td>{category.name}</td><td>{category.slug}</td><td>{category.description}</td>
         <td><button className="table-button" onClick={() => setEditing(category)}>Edit</button></td></tr>)}</tbody></table>
-      {loading && <p className="admin-empty">Loading categories…</p>}
+      {loading && <LoadingState label="Loading categories" />}
       {!loading && !categories.length && <p className="admin-empty">No opportunity categories yet.</p>}
     </div>
     {editing && <div className="admin-modal-backdrop"><section className="admin-modal" role="dialog" aria-modal="true" aria-label="Category editor">

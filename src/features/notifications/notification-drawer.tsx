@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FiBell, FiX, FiMessageCircle, FiPhoneCall, FiUserPlus, FiUsers, FiDownload, FiSettings } from "react-icons/fi";
@@ -80,7 +82,7 @@ export function NotificationDrawer() {
         </div>
         {installHelp && <p className="install-help">On iPhone or iPad, open Share and choose Add to Home Screen. On desktop or Android, use your browser’s Install app menu.</p>}
         {error && <p role="alert">{error}</p>}
-        {loading ? <p role="status">Loading notifications…</p> : !items.length ? <p>No notifications yet.</p> :
+        {loading ? <LoadingState label="Loading notifications" /> : !items.length ? <p>No notifications yet.</p> :
           <div className="notification-drawer-list">{items.map(item => {
             const Icon = item.notification_type === "message" ? FiMessageCircle : item.notification_type === "call_invite" ? FiPhoneCall :
               item.notification_type.startsWith("friend") ? FiUserPlus : item.notification_type.startsWith("squad") || item.notification_type === "study_nudge" ? FiUsers : FiBell;

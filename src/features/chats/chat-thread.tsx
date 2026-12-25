@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { ProfileAvatar } from "./profile-avatar";
@@ -166,13 +168,14 @@ export function ChatThread({ conversation }: { conversation: string }) {
 
   const messageById = new Map(messages.map(message => [message.id, message]));
   return <>
+    {busy && <LoadingState label="Sending message" />}
     <div className="thread-messages" ref={scroller} aria-live="polite" onLoadCapture={() => {
       if (stickToBottom.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
     }} onScroll={event => {
       const el = event.currentTarget;
       stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
     }} onClick={event => { if (event.target === event.currentTarget) setSelected(null); }}>
-      {loading && <p role="status">Loading messages…</p>}
+      {loading && <LoadingState label="Loading messages" />}
       {!loading && !messages.length && <p className="chat-empty-note">No messages yet. Start the conversation.</p>}
       {messages.map(message => {
         const own = message.sender_id === user?.id;

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -111,7 +113,7 @@ export function StudySquad() {
   return <main className="community-page hub-page hub-subpage">
     <CampusBrand /><CommunityHeading eyebrow="Night Library  /  Study squad" title="Study squad" description="Small goals. Stronger streaks." action={<Link className="community-secondary" href="/hub">← Night Library</Link>} />
     {(error || notice) && <p className={error ? "squad-feedback squad-error" : "squad-feedback squad-success"} role={error ? "alert" : "status"}>{error || notice}</p>}
-    {loading && !state.squads.length ? <p>Loading your squad…</p> : <div className="squad-layout">
+    {loading && !state.squads.length ? <LoadingState label="Loading your squad" /> : <div className="squad-layout">
       <section className="community-card squad-members">
         <p className="community-kicker">{squad?.name || "Study together"}</p><h2>Your squad</h2>
         {state.squads.length > 1 && <label className="squad-select-label">Switch squad<select value={squad?.id || ""} onChange={event => setSelectedId(event.target.value)}>{state.squads.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}

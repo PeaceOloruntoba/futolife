@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -139,7 +141,7 @@ export function GistFeed() {
         </div>}
         <button className="community-primary" type="submit" disabled={busy || !body.trim()}>{busy ? "Posting…" : "Post gist →"}</button>
       </form>
-      {loading ? <p className="community-card" role="status">Loading community posts…</p> : posts.length ? posts.map(post => <PostCard key={post.id} post={post} userId={user?.id ?? ""} reported={reported.includes(post.id)} onReact={() => void toggleReaction(post)} onComment={event => addComment(event, post.id)} onReport={event => report(event, post)} />) : <p className="community-card">No posts are visible yet. Share the first update with your friends.</p>}
+      {loading ? <LoadingState label="Loading community posts" /> : posts.length ? posts.map(post => <PostCard key={post.id} post={post} userId={user?.id ?? ""} reported={reported.includes(post.id)} onReact={() => void toggleReaction(post)} onComment={event => addComment(event, post.id)} onReport={event => report(event, post)} />) : <p className="community-card">No posts are visible yet. Share the first update with your friends.</p>}
     </div>
   </main>;
 }

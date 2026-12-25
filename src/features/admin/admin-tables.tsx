@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import { useEffect, useState, type FormEvent } from "react";
 import { addActivity, useActivities } from "@/features/editorial/content-store";
 import { useLocalState } from "@/features/community/local-state";
@@ -120,7 +122,7 @@ export function AdminCommunity() {
   }
   return <section className="admin-section"><AdminTitle title="Community reports" subtitle="Moderation queue" />
     {error && <p role="alert">{error}</p>}
-    {loading ? <div className="admin-empty">Loading reports…</div> : reports.length === 0 ? <div className="admin-empty">No community reports yet.</div> :
+    {loading ? <LoadingState label="Loading reports" /> : reports.length === 0 ? <div className="admin-empty">No community reports yet.</div> :
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Post snapshot</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead>
         <tbody>{reports.map(r => <tr key={r.id}><td>{r.post_snapshot}<small>{r.details}</small></td><td>{r.reason}</td><td>{r.status}</td><td>
           {r.status === "pending" && <div className="table-actions">{(["reviewed","dismissed"] as const).map(status => <button key={status} onClick={() => {

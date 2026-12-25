@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiPhoneCall, FiVideo } from "react-icons/fi";
@@ -70,7 +72,7 @@ export function FocusRoom({ session }: { session: string }) {
   return <main className="community-page hub-page hub-subpage focus-page">
     <CampusBrand /><CommunityHeading eyebrow="Night Library  /  Focus session" title={title} action={<Link className="community-secondary" href="/hub/squads">Study squad</Link>} />
     {error && <p className="squad-feedback squad-error" role="alert">{error}</p>}{notice && <p className="squad-feedback squad-success" role="status">{notice}</p>}
-    {loading ? <p role="status">Loading your focus session…</p> : !state.squads.length ? <section className="community-card call-invitation"><h2>Join a study squad first</h2><p>Focus time and group calls are saved to your squad.</p><Link className="community-primary" href="/hub/squads">Open Study squad →</Link></section> : <div className="focus-layout">
+    {loading ? <LoadingState label="Loading your focus session" /> : !state.squads.length ? <section className="community-card call-invitation"><h2>Join a study squad first</h2><p>Focus time and group calls are saved to your squad.</p><Link className="community-primary" href="/hub/squads">Open Study squad →</Link></section> : <div className="focus-layout">
       <section className="community-card focus-session-card">
         <p className="community-kicker">Server-timed focus</p>
         <label className="squad-select-label">Study squad<select value={squad?.id || ""} onChange={event => setSquadId(event.target.value)}>{state.squads.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>

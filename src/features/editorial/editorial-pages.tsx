@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -35,7 +37,7 @@ export function OpportunityDirectory() {
         <button key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>
     </section>
     {error && <p className="community-card" role="alert">{error}</p>}
-    {loading ? <p className="community-card" role="status">Loading opportunities…</p> : <div className="editorial-cards">{visible.map(item => <article className="community-card listing-card" key={item.id}>
+    {loading ? <LoadingState label="Loading opportunities" /> : <div className="editorial-cards">{visible.map(item => <article className="community-card listing-card" key={item.id}>
       <p className="community-kicker">{categoryName(item.category_id)} {item.featured && " / Featured"}</p>
       <h2>{item.title}</h2><p>{item.summary}</p>
       <div className="listing-meta"><span>{item.organization}</span><span>{item.location}</span><span>Deadline · {formatDeadline(item.deadline)}</span></div>
@@ -60,7 +62,7 @@ export function OpportunityDetail({ slug }: { slug: string }) {
   const item = items.find(i => i.slug === slug && i.status === "published");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/opportunities">← All opportunities</Link>
-    {loading ? <p className="community-card" role="status">Loading opportunity…</p> : error ? <p className="community-card" role="alert">{error}</p> : item ? <article className="community-card editorial-detail">
+    {loading ? <LoadingState label="Loading opportunity" /> : error ? <p className="community-card" role="alert">{error}</p> : item ? <article className="community-card editorial-detail">
       <p className="community-kicker">{categories.find(c => c.id === item.category_id)?.name ?? "Other"} / {item.organization}</p>
       <h1>{item.title}</h1><p>{item.summary}</p>
       <div className="listing-meta"><span>{item.location}</span><span>Deadline · {formatDeadline(item.deadline)}</span></div>
@@ -89,7 +91,7 @@ export function ArticleDirectory() {
       <Link className="community-primary" href="/opportunities/submit?kind=article">＋ Submit an article</Link>
     </header>
     {error && <p className="community-card" role="alert">{error}</p>}
-    {loading ? <p className="community-card" role="status">Loading articles…</p> : <div className="editorial-cards">{articles.filter(a => a.status === "published").map(article => <article className="community-card listing-card" key={article.id}>
+    {loading ? <LoadingState label="Loading articles" /> : <div className="editorial-cards">{articles.filter(a => a.status === "published").map(article => <article className="community-card listing-card" key={article.id}>
       {article.cover_image_url && <Image className="editorial-cover" src={article.cover_image_url} alt="" width={1200} height={650} unoptimized />}
       <p className="community-kicker">{article.section} {article.featured && " / Featured"}</p>
       <h2>{article.title}</h2><p>{article.excerpt}</p><p className="settings-hint">{article.author_name}</p>
@@ -104,7 +106,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
   const article = articles.find(a => a.slug === slug && a.status === "published");
   return <main className="community-page editorial-shell"><EditorialHeader />
     <Link className="editorial-back" href="/articles">← All articles</Link>
-    {loading ? <p className="community-card" role="status">Loading article…</p> : error ? <p className="community-card" role="alert">{error}</p> : article ? <article className="community-card editorial-detail">
+    {loading ? <LoadingState label="Loading article" /> : error ? <p className="community-card" role="alert">{error}</p> : article ? <article className="community-card editorial-detail">
       {article.cover_image_url && <Image className="editorial-cover" src={article.cover_image_url} alt="" width={1200} height={650} unoptimized />}
       <p className="community-kicker">{article.section} / {article.author_name}</p><h1>{article.title}</h1>
       <p className="article-excerpt">{article.excerpt}</p>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import { useCallback, useEffect, useState } from "react";
 import { ContentEditor } from "@/features/editorial/content-editor";
 import { type Article, type Opportunity, type PublishingStatus } from "@/features/editorial/content-data";
@@ -76,7 +78,7 @@ export function AdminPublishing() {
           <td><div className="table-actions"><button onClick={() => setEditing("organization" in row ? { op: row } : { article: row })}>Edit</button>
             {row.status === "pending_review" && <>{activities.find(activity => activity.entity_id === row.id)?.action === "Content reviewed" ? <button onClick={() => void changeStatus(row.id, "published")}>Publish</button> : <button onClick={() => addActivity(setActivities, "Content reviewed", kind, row.id)}>Mark reviewed</button>}<button onClick={() => void changeStatus(row.id, "rejected")}>Reject</button></>}
             {row.status !== "archived" && <button onClick={() => void changeStatus(row.id, "archived")}>Archive</button>}</div></td></tr>)}</tbody></table>
-        {loading && <p className="admin-empty">Loading publishing records…</p>}{!loading && !visible.length && <p className="admin-empty">No matching content.</p>}
+        {loading && <LoadingState label="Loading publishing records" />}{!loading && !visible.length && <p className="admin-empty">No matching content.</p>}
       </div>
     </>}
     {editing && <div className="admin-modal-backdrop"><section className="admin-modal" role="dialog" aria-modal="true" aria-label={`Edit ${kind}`}>

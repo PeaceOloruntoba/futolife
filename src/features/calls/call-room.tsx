@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiMic, FiMicOff, FiPhoneCall, FiPhoneOff, FiRefreshCw, FiStopCircle, FiUserPlus, FiVideo, FiVideoOff, FiVolume2, FiX } from "react-icons/fi";
@@ -318,7 +320,7 @@ export function CallRoom({ callId }: { callId: string }) {
       <header className="call-stage-header">
         <Link className="call-back" href={back} aria-label="Back to conversations"><FiArrowLeft /></Link>
         <div><p className="community-kicker">{call?.media_kind === "video" ? "Video call" : "Audio call"}</p>
-          <h1>{loading ? "Loading call…" : incoming ? "Incoming call" : status}</h1>
+          <h1>{loading ? "Call" : incoming ? "Incoming call" : status}</h1>
           {host && call?.status === "ringing" && call.invitees?.length === 1 && <p className="call-stage-context">{call.invitees[0].name}</p>}
         </div>
       </header>
@@ -349,14 +351,14 @@ export function CallRoom({ callId }: { callId: string }) {
         </div>}
         {failed && stream && <button className="call-retry" onClick={() => void retry()}><FiRefreshCw /> Retry connection</button>}
       </div>}
-      {busy && <p role="status" className="call-status">Connecting…</p>}
+      {(loading || busy) && <LoadingState label={busy ? "Connecting call" : "Opening call"} />}
       {error && <p className="call-error" role="alert">{error}</p>}
       {!loading && !call && !error && <p role="alert">Call unavailable.</p>}
     </section>
     {picker && <div className="call-picker-backdrop" onClick={() => setPicker(false)}>
       <section className="community-card call-picker" role="dialog" aria-modal="true" aria-label="Add a friend" onClick={event => event.stopPropagation()}>
         <header><h2>Add a friend</h2><CallIconButton icon={FiX} label="Close friend picker" onClick={() => setPicker(false)} /></header>
-        {friendsLoading ? <p role="status">Loading friends…</p> : !friends.length ? <p>No available friends to invite.</p> :
+        {friendsLoading ? <LoadingState label="Loading friends" /> : !friends.length ? <p>No available friends to invite.</p> :
           friends.map(person => <div className="call-friend" key={person.id}>
             <ProfileAvatar name={person.name} url={person.avatar_url} size={40} /><strong>{person.name}</strong>
             <CallIconButton icon={FiUserPlus} label={`Invite ${person.name}`} disabled={Boolean(inviting)} onClick={() => void invite(person.id)} />

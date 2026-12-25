@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -123,7 +125,7 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
       <aside className="community-card chat-spaces">
         <div className="friends-toolbar"><p className="community-kicker">Your conversations</p>{kind === "group" && <button className="community-secondary" onClick={() => setCreateOpen(!createOpen)}>＋ New group</button>}</div>
         <nav aria-label="Conversations">
-          {loading ? <p role="status">Loading conversations…</p> : visible.map(item => <Link href={`/chats/${item.kind === "direct" ? "direct" : "groups"}/${item.id}`} className="space-link" aria-current={item.id === conversation ? "page" : undefined} key={item.id}>
+          {loading ? <LoadingState label="Loading conversations" /> : visible.map(item => <Link href={`/chats/${item.kind === "direct" ? "direct" : "groups"}/${item.id}`} className="space-link" aria-current={item.id === conversation ? "page" : undefined} key={item.id}>
             <ProfileAvatar name={item.displayName} url={item.avatarUrl} size={46} /><span><strong>{item.displayName}</strong><small>{item.kind === "group" ? `${item.memberCount} members` : "Direct conversation"}</small></span>
           </Link>)}
           {!loading && !visible.length && <p>{kind === "group" ? "No group chats yet." : kind === "direct" ? "No direct conversations yet." : "Your conversations will appear here."}</p>}

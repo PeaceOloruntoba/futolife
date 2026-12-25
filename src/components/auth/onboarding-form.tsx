@@ -1,5 +1,7 @@
 "use client";
 
+
+import { LoadingState, ButtonSpinner } from "@/components/loading-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -79,7 +81,7 @@ export function OnboardingForm({ next = "/explore" }: { next?: string }) {
   return <>
     <p className="auth-kicker">Onboarding / 01 of 02</p><h1>Make it yours</h1>
     <p className="auth-intro">Add optional profile details now or finish them later.</p>
-    {!ready ? <p className="auth-notice" role="status">Loading your profile…</p> : <form className="auth-form" onSubmit={save}>
+    {!ready ? <LoadingState label="Loading your profile" /> : <form className="auth-form" onSubmit={save}>
       <label>Display name<input name="display_name" defaultValue={initial.display_name} minLength={2} maxLength={48} required /></label>
       <label>Department<input name="department" defaultValue={initial.department} maxLength={80} /></label>
       <label>Bio<textarea name="bio" defaultValue={initial.bio} maxLength={280} placeholder="A little about you" /></label>
@@ -90,7 +92,7 @@ export function OnboardingForm({ next = "/explore" }: { next?: string }) {
       <label>Interests<input name="interests" maxLength={280} defaultValue={initial.interests} /></label>
       <label>Social link (optional)<input name="social_link" type="url" pattern="https://.+" maxLength={200} defaultValue={initial.social_link} placeholder="https://" /></label>
       {error && <p className="auth-notice" role="alert">{error}</p>}
-      <button className="auth-primary" disabled={busy}>{busy ? "Saving…" : "Choose avatar →"}</button>
+      <button className="auth-primary" disabled={busy} aria-label={busy ? "Saving" : undefined}>{busy ? <ButtonSpinner /> : "Choose avatar →"}</button>
       <Link className="auth-secondary" href={`/onboarding/avatar?next=${encodeURIComponent(next)}`}>Skip details</Link>
     </form>}
   </>;
