@@ -226,6 +226,11 @@
 .notification-event-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; background: #c4d7ba; }
 .notification-drawer-list i { width: 8px; height: 8px; border-radius: 50%; background: #286a49; margin-top: 6px; }
 .install-help { font-size: 13px; padding: 10px; border-radius: 8px; background: #d8e4c9; }
+.settings-actions { display: grid; gap: 12px; margin-top: 22px; }
+.settings-actions .settings-save { margin-top: 0; }
+.settings-notification-history { margin-top: 18px; }
+.settings-notification-history > summary { cursor: pointer; list-style-position: inside; padding: 12px 0; }
+.notification-more { margin: 12px auto; display: block; }
 
 .profile-avatar { display: inline-grid; place-items: center; flex: 0 0 auto; overflow: hidden; border-radius: 50%; background: #d5dfd5; color: #456055; font-size: 1.2em; }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }

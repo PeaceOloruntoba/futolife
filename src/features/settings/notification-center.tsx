@@ -32,11 +32,11 @@ export function NotificationCenter() {
     if (!user) { setLoading(false); return; }
     const supabase = createClient();
     const [{ data: notifications, error: notificationsError }, { data: settings }] = await Promise.all([
-      supabase.from("notifications").select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, 5),
+      supabase.from("notifications").select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, 4),
       supabase.from("notification_preferences").select("friend_requests,chats,calls,squad_activity").eq("profile_id", user.id).maybeSingle(),
     ]);
     if (notificationsError) setError(notificationsError.message);
-    else { setItems((notifications || []).slice(0, 5) as Item[]); setHasMore((notifications || []).length > 5); }
+    else { setItems((notifications || []) as Item[]); setHasMore((notifications || []).length === 5); }
     if (settings) setPrefs({ ...defaults, ...settings });
     if ("serviceWorker" in navigator && "PushManager" in window) {
       const registration = await navigator.serviceWorker.getRegistration();
@@ -57,12 +57,13 @@ export function NotificationCenter() {
     setMoreBusy(true);
     const { data, error: nextError } = await createClient().from("notifications")
       .select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id)
-      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(items.length, items.length + 5);
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(items.length, items.length + 4);
     if (nextError) setError(nextError.message);
     else {
       const next = (data || []) as Item[];
-      setItems(old => [...old, ...next.slice(0, 5).filter(item => !old.some(row => row.id === item.id))]);
-      setHasMore(next.length > 5);
+      const fresh = next.filter(item => !items.some(row => row.id === item.id));
+      setItems(old => [...old, ...fresh]);
+      setHasMore(next.length === 5);
     }
     setMoreBusy(false);
   }

@@ -107,7 +107,7 @@ export function SettingsScreen({ tab = "Profile" }: { tab?: SettingsTab }) {
             <Link href="/opportunities">Opportunities</Link><Link href="/articles">Articles</Link>
           </div>}
           {error && <p role="alert">{error}</p>}
-          <div className="settings-actions">
+          <div className={`settings-actions ${tab === "Profile" ? "settings-actions-profile" : ""}`}>
           <button className="community-primary settings-save" onClick={() => void save()} disabled={loading || saving}>{saving ? <ButtonSpinner /> : saved ? "Settings saved ✓" : "Save settings →"}</button>
           {tab === "Profile" && <button className="community-secondary settings-save" onClick={async () => { await createClient().auth.signOut(); window.location.assign("/"); }}>Sign out</button>}
           </div>
