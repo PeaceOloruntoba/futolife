@@ -26,15 +26,17 @@ export function NotificationCenter() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     const supabase = createClient();
     const [{ data: notifications, error: notificationsError }, { data: settings }] = await Promise.all([
-      supabase.from("notifications").select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("notifications").select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, 5),
       supabase.from("notification_preferences").select("friend_requests,chats,calls,squad_activity").eq("profile_id", user.id).maybeSingle(),
     ]);
     if (notificationsError) setError(notificationsError.message);
-    else setItems((notifications || []) as Item[]);
+    else { setItems((notifications || []).slice(0, 5) as Item[]); setHasMore((notifications || []).length > 5); }
     if (settings) setPrefs({ ...defaults, ...settings });
     if ("serviceWorker" in navigator && "PushManager" in window) {
       const registration = await navigator.serviceWorker.getRegistration();
@@ -49,6 +51,21 @@ export function NotificationCenter() {
     const channel = supabase.channel(`notifications:${user.id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${user.id}` }, () => void load()).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [load, user]);
+
+  async function loadMore() {
+    if (!user || moreBusy) return;
+    setMoreBusy(true);
+    const { data, error: nextError } = await createClient().from("notifications")
+      .select("id,title,summary,target_path,created_at,read_at").eq("recipient_id", user.id)
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(items.length, items.length + 5);
+    if (nextError) setError(nextError.message);
+    else {
+      const next = (data || []) as Item[];
+      setItems(old => [...old, ...next.slice(0, 5).filter(item => !old.some(row => row.id === item.id))]);
+      setHasMore(next.length > 5);
+    }
+    setMoreBusy(false);
+  }
 
   async function updatePreference(key: keyof NotificationPrefs, value: boolean) {
     if (!user) return;
@@ -101,10 +118,13 @@ export function NotificationCenter() {
     </div>
     <button className="community-secondary" disabled={busy} onClick={() => void togglePush()}>{busy ? "Updating…" : pushEnabled ? "Turn off browser push" : "Enable browser push"}</button>
     {error && <p role="alert" className="notification-error">{error}</p>}{status && <p role="status">{status}</p>}
-    <p className="community-kicker notification-inbox-title">Recent notifications</p>
+    <details className="settings-notification-history">
+    <summary className="community-kicker notification-inbox-title">Recent notifications</summary>
     {loading ? <LoadingState label="Loading notifications" /> : items.length ? <div className="notification-list">{items.map(item => <article className="notification-item" data-unread={!item.read_at} key={item.id}>
       <div><strong>{item.title}</strong><p>{item.summary}</p><small>{new Date(item.created_at).toLocaleString()}</small></div>
       <Link href={item.target_path || "/me/notifications"} onClick={() => void markRead(item)}>Open →</Link>
     </article>)}</div> : <p>No notifications yet.</p>}
+    {hasMore && <button className="community-secondary notification-more" disabled={moreBusy} onClick={() => void loadMore()}>{moreBusy ? <span className="button-spinner" aria-label="Please wait" /> : "Load more"}</button>}
+    </details>
   </section>;
 }

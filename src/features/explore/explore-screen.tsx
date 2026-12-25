@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { usePreferences } from "@/features/settings/preferences";
 import { createClient } from "@/lib/supabase/client";
 import { AuthPrompt } from "@/components/auth/auth-prompt";
-import { FiSettings, FiArrowUp, FiArrowDown, FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FiSettings, FiEye, FiUser, FiArrowUp, FiArrowDown, FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import type { CampusEngine, CameraView, Direction } from "./campus-engine";
 
 const directions = [
@@ -67,7 +67,14 @@ export function ExploreScreen() {
       <div className="campus-canvas" ref={host} />
       {status !== "ready" && <div className="campus-status" role="status">{status === "loading" ? "Loading campus…" : "3D view is unavailable in this browser."}</div>}
       <Link className="explore-logo" href="/" aria-label="FUTO Life home"><Image src="/images/logo.webp" alt="" width={420} height={420} /></Link>
-      <button className="explore-settings" type="button" aria-label="Game controls" onClick={async () => {
+      <div className="camera-switch" role="group" aria-label="Camera and explore controls">
+        {(["first", "third"] as const).map((option) => (
+          <button key={option} type="button" aria-label={option === "first" ? "First person view" : "Third person view"}
+            title={option === "first" ? "First person view" : "Third person view"} aria-pressed={view === option} onClick={() => setView(option)}>
+            {option === "first" ? <FiEye /> : <FiUser />}
+          </button>
+        ))}
+      <button type="button" aria-label="Game controls" title="Game controls" onClick={async () => {
         if (signedIn === true) { router.push("/me/controls"); return; }
         if (signedIn === null) {
           try { const { data } = await createClient().auth.getUser(); if (data.user) { setSignedIn(true); router.push("/me/controls"); return; } }
@@ -75,12 +82,6 @@ export function ExploreScreen() {
         }
         setShowAuthPrompt(true);
       }}><FiSettings /></button>
-      <div className="camera-switch" role="group" aria-label="Camera view">
-        {(["first", "third"] as const).map((option) => (
-          <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}>
-            {option === "first" ? "First" : "Third"} person view
-          </button>
-        ))}
       </div>
       <div className="movement-panel">
         <div className="movement-label"><span>Movement</span><button type="button" aria-label="Open campus map" onClick={() => router.push("/map")}>M</button><small>Map</small></div>
