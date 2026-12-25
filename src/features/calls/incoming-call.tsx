@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FiPhoneCall, FiPhoneOff, FiVideo } from "react-icons/fi";
-import { Avatar } from "@/features/community/ui";
+import { ProfileAvatar } from "@/features/chats/profile-avatar";
 import { useCommunityUser } from "@/features/chats/use-community-user";
 import { createClient } from "@/lib/supabase/client";
 import { CallIconButton } from "./call-controls";
@@ -50,7 +50,7 @@ export function IncomingCall() {
     setIncoming(null);
   }
   return <aside className="incoming-call" role="dialog" aria-label="Incoming call">
-    <Avatar name={incoming.name} avatarUrl={incoming.avatar_url} size={54} />
+    <ProfileAvatar name={incoming.name} url={incoming.avatar_url} size={54} />
     <div className="incoming-call-info"><strong>{incoming.name}</strong><span>{incoming.media_kind === "video" ? "Incoming video call" : "Incoming audio call"}</span></div>
     <div className="incoming-call-actions">
       <CallIconButton icon={FiPhoneOff} label="Decline call" tone="end" disabled={busy} onClick={() => void decline()} />

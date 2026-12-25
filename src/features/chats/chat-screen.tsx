@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useCommunityUser } from "./use-community-user";
 import { ChatThread } from "./chat-thread";
 import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
-import { FiPhoneCall, FiVideo } from "react-icons/fi";
+import { FiArrowLeft, FiPhoneCall, FiVideo } from "react-icons/fi";
+import { ProfileAvatar } from "./profile-avatar";
 import { CallIconButton } from "@/features/calls/call-controls";
 
 type Conversation = { id: string; kind: "direct" | "group"; title: string | null; created_at: string; displayName: string; avatarUrl: string | null; peerId: string | null; memberCount: number };
@@ -116,14 +117,14 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
 
   const isDetail = Boolean(conversation) || (kind === "group" && createOpen);
   return <main className={`community-page chat-page ${isDetail ? "show-thread" : "show-spaces"}`}>
-    <CampusBrand />
-    <CommunityHeading eyebrow="04 / Campus community" title={selected?.displayName ?? (kind === "group" ? "Group chats" : kind === "direct" ? "Direct messages" : "Campus chats")} action={<ChatTabs />} />
+    {!selected && <><CampusBrand />
+      <CommunityHeading eyebrow="04 / Campus community" title={kind === "group" ? "Group chats" : kind === "direct" ? "Direct messages" : "Campus chats"} action={<ChatTabs />} /></>}
     <div className="chat-grid">
       <aside className="community-card chat-spaces">
         <div className="friends-toolbar"><p className="community-kicker">Your conversations</p>{kind === "group" && <button className="community-secondary" onClick={() => setCreateOpen(!createOpen)}>＋ New group</button>}</div>
         <nav aria-label="Conversations">
           {loading ? <p role="status">Loading conversations…</p> : visible.map(item => <Link href={`/chats/${item.kind === "direct" ? "direct" : "groups"}/${item.id}`} className="space-link" aria-current={item.id === conversation ? "page" : undefined} key={item.id}>
-            <Avatar name={item.displayName} avatarUrl={item.avatarUrl} size={42} /><span><strong>{item.displayName}</strong><small>{item.kind === "group" ? `${item.memberCount} members` : "Direct conversation"}</small></span>
+            <ProfileAvatar name={item.displayName} url={item.avatarUrl} size={46} /><span><strong>{item.displayName}</strong><small>{item.kind === "group" ? `${item.memberCount} members` : "Direct conversation"}</small></span>
           </Link>)}
           {!loading && !visible.length && <p>{kind === "group" ? "No group chats yet." : kind === "direct" ? "No direct conversations yet." : "Your conversations will appear here."}</p>}
         </nav>
@@ -138,8 +139,9 @@ export function ChatScreen({ conversation, kind }: { conversation?: string; kind
           <button className="community-primary" disabled={creating || !groupMembers.length}>{creating ? "Creating…" : "Create group →"}</button>
         </form>}
         {selected ? <>
-          <div className="thread-title"><div><p className="community-kicker">{selected.kind === "group" ? `Group chat / ${selected.memberCount} members` : "Direct message"}</p><h2>{selected.displayName}</h2></div>
-            <div className="thread-call-actions"><CallIconButton icon={FiPhoneCall} label="Start audio call" disabled={callBusy} onClick={() => void startCall("audio")} /><CallIconButton icon={FiVideo} label="Start video call" disabled={callBusy} onClick={() => void startCall("video")} /><Link className="thread-back" href="/chats">← Conversations</Link>{callBusy && <span role="status">Calling…</span>}</div></div>
+          <div className="thread-title"><Link className="thread-back" href="/chats" aria-label="Back to conversations" title="Back"><FiArrowLeft /></Link>
+            <ProfileAvatar name={selected.displayName} url={selected.avatarUrl} size={40} /><h2>{selected.displayName}</h2>
+            <div className="thread-call-actions"><CallIconButton icon={FiPhoneCall} label="Start audio call" disabled={callBusy} onClick={() => void startCall("audio")} /><CallIconButton icon={FiVideo} label="Start video call" disabled={callBusy} onClick={() => void startCall("video")} />{callBusy && <span role="status">Calling…</span>}</div></div>
           <ChatThread key={selected.id} conversation={selected.id} />
         </> : <div className="chat-empty"><p className="community-kicker">Stay in touch</p><h2>{kind === "group" ? "Start a group chat" : "Choose a conversation"}</h2><p>Message accepted friends or create a group with people you know.</p>
           <Link className="community-primary" href="/chats/friends">Find friends →</Link>

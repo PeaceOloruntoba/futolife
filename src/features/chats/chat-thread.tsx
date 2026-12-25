@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { Avatar } from "@/features/community/ui";
+import { ProfileAvatar } from "./profile-avatar";
+import { AudioPlayer } from "./audio-player";
+import { FiMoreHorizontal, FiCornerUpLeft, FiEdit2, FiTrash2, FiEyeOff, FiPaperclip, FiSend } from "react-icons/fi";
 import { createClient } from "@/lib/supabase/client";
 import { useCommunityUser } from "./use-community-user";
 import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
@@ -27,6 +29,17 @@ export function ChatThread({ conversation }: { conversation: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerStart = useRef({ x: 0, y: 0 });
+  const lastMessage = messages.at(-1)?.id;
+  useLayoutEffect(() => {
+    if (stickToBottom.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, [lastMessage, loading]);
+  function cancelHold() { if (hold.current) clearTimeout(hold.current); hold.current = null; }
+  useEffect(() => () => { if (hold.current) clearTimeout(hold.current); }, []);
   const signedUrls = useRef(new Map<string, { url: string; expiresAt: number }>());
 
   const loadMessages = useCallback(async (showLoading = false) => {
@@ -36,9 +49,9 @@ export function ChatThread({ conversation }: { conversation: string }) {
       const supabase = createClient();
       const { data: rows, error: messagesError } = await supabase.from("messages")
         .select("id,sender_id,body,created_at,edited_at,is_deleted,reply_to_id,message_kind,attachment_bucket,attachment_path,attachment_name")
-        .eq("conversation_id", conversation).order("created_at", { ascending: true }).limit(300);
+        .eq("conversation_id", conversation).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(300);
       if (messagesError) throw messagesError;
-      const allRows = (rows ?? []) as Omit<Message, "author" | "reactions">[];
+      const allRows = ((rows ?? []) as Omit<Message, "author" | "reactions">[]).reverse();
       const allIds = allRows.map(row => row.id);
       const { data: hiddenRows, error: hiddenError } = allIds.length ? await supabase.from("message_hidden_for_profiles").select("message_id").eq("conversation_id", conversation).eq("profile_id", user.id).in("message_id", allIds) : { data: [], error: null };
       if (hiddenError) throw hiddenError;
@@ -116,6 +129,7 @@ export function ChatThread({ conversation }: { conversation: string }) {
       const { data: sentMessage, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversation, sender_id: user.id, body, reply_to_id: replyTo?.id ?? null, ...attachment }).select("id").single();
       if (sendError) throw sendError;
       if (sentMessage) void dispatchNotificationPush("message", sentMessage.id);
+      stickToBottom.current = true;
       setDraft(""); setFile(null); setReplyTo(null); await loadMessages(false);
     } catch (cause) {
       if (uploaded) await supabase.storage.from(uploaded.bucket).remove([uploaded.path]);
@@ -151,7 +165,12 @@ export function ChatThread({ conversation }: { conversation: string }) {
 
   const messageById = new Map(messages.map(message => [message.id, message]));
   return <>
-    <div className="thread-messages" aria-live="polite">
+    <div className="thread-messages" ref={scroller} aria-live="polite" onLoadCapture={() => {
+      if (stickToBottom.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    }} onScroll={event => {
+      const el = event.currentTarget;
+      stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+    }} onClick={event => { if (event.target === event.currentTarget) setSelected(null); }}>
       {loading && <p role="status">Loading messages…</p>}
       {!loading && !messages.length && <p className="chat-empty-note">No messages yet. Start the conversation.</p>}
       {messages.map(message => {
@@ -159,21 +178,34 @@ export function ChatThread({ conversation }: { conversation: string }) {
         const counts = reactionChoices.map(reaction => ({ reaction, count: message.reactions.filter(item => item.reaction === reaction).length, selected: message.reactions.some(item => item.profile_id === user?.id && item.reaction === reaction) })).filter(item => item.count);
         const parent = message.reply_to_id ? messageById.get(message.reply_to_id) : undefined;
         return <div key={message.id} className={`thread-message ${own ? "own" : ""}`}>
-          {!own && <Avatar name={message.author?.display_name} avatarUrl={message.author?.avatar_url} size={36} />}
-          <div className="message-wrap"><div className="message-bubble"><small>{own ? "You" : message.author?.display_name ?? "Campus member"} · {messageTime(message.created_at)}</small>
+          {!own && <ProfileAvatar name={message.author?.display_name} url={message.author?.avatar_url} size={32} />}
+          <div className="message-wrap" onContextMenu={event => { event.preventDefault(); if (!message.is_deleted) setSelected(message.id); }}
+            onPointerDown={event => {
+              if (event.button !== 0 || message.is_deleted || (event.target as HTMLElement).closest("button, input, audio, video, a")) return;
+              pointerStart.current = { x: event.clientX, y: event.clientY };
+              cancelHold(); hold.current = setTimeout(() => setSelected(message.id), 500);
+            }} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+            onPointerMove={event => { if (Math.abs(event.clientX - pointerStart.current.x) + Math.abs(event.clientY - pointerStart.current.y) > 12) cancelHold(); }}>
+            <div className="message-bubble" tabIndex={0} onKeyDown={event => {
+              if (event.key === "Enter" || event.key === "ContextMenu") { event.preventDefault(); setSelected(message.id); }
+              if (event.key === "Escape") setSelected(null);
+            }}><small>{!own && message.author?.display_name ? `${message.author.display_name} · ` : ""}{messageTime(message.created_at)}</small>
             {parent && <p className="reply-context">Replying to {parent.author?.display_name ?? "a message"}: {parent.is_deleted ? "Message deleted" : parent.body}</p>}
-            {editing === message.id ? <form className="message-edit-form" onSubmit={event => { event.preventDefault(); void edit(message); }}><input value={editDraft} maxLength={4000} onChange={event => setEditDraft(event.target.value)} /><button className="community-primary">Save</button><button className="message-action" type="button" onClick={() => setEditing(null)}>Cancel</button></form> : <p>{message.is_deleted ? "This message was deleted" : message.message_kind === "text" ? message.body : message.attachment_name ?? message.body}{message.edited_at && !message.is_deleted ? <small className="edited-label"> (edited)</small> : null}</p>}
+            {editing === message.id ? <form className="message-edit-form" onSubmit={event => { event.preventDefault(); void edit(message); }}><input value={editDraft} maxLength={4000} onChange={event => setEditDraft(event.target.value)} /><button className="community-primary">Save</button><button className="message-action" type="button" onClick={() => setEditing(null)}>Cancel</button></form> :
+              (message.is_deleted || message.message_kind === "text" || (message.body && message.body !== message.attachment_name)) &&
+              <p>{message.is_deleted ? "This message was deleted" : message.body}{message.edited_at && !message.is_deleted ? <small className="edited-label"> (edited)</small> : null}</p>}
             {!message.is_deleted && message.attachment_url && message.message_kind === "image" && <Image className="message-attachment-image" src={message.attachment_url} alt={message.attachment_name ?? "Chat attachment"} width={720} height={480} unoptimized />}
             {!message.is_deleted && message.attachment_url && message.message_kind === "video" && <video className="message-attachment-media" controls src={message.attachment_url} />}
-            {!message.is_deleted && message.attachment_url && message.message_kind === "voice" && <audio controls src={message.attachment_url} />}
-            {!message.is_deleted && message.attachment_url && message.message_kind === "document" && <a className="message-attachment-link" href={message.attachment_url} target="_blank" rel="noreferrer">Open attachment ↗</a>}
+            {!message.is_deleted && message.attachment_url && message.message_kind === "voice" && <AudioPlayer src={message.attachment_url} />}
+            {!message.is_deleted && message.attachment_url && message.message_kind === "document" && <a className="message-attachment-link" href={message.attachment_url} target="_blank" rel="noreferrer">{message.attachment_name || "Open document"} ↗</a>}
           </div>
-            {!message.is_deleted && <div className="message-tools">
-              {counts.map(item => <button key={item.reaction} className="message-like" type="button" aria-pressed={item.selected} onClick={() => void react(message, item.reaction)}>{item.reaction} {item.count}</button>)}
-              <select aria-label="React to message" value="" onChange={event => { if (event.target.value) void react(message, event.target.value); }}><option value="">React</option>{reactionChoices.map(reaction => <option key={reaction}>{reaction}</option>)}</select>
-              <button type="button" className="message-action" onClick={() => setReplyTo(message)}>Reply</button>
-              {own && <><button type="button" className="message-action" onClick={() => { setEditing(message.id); setEditDraft(message.body); }}>Edit</button><button type="button" className="message-action" onClick={() => void remove(message)}>Delete</button></>}
-              <button type="button" className="message-action" onClick={() => void hide(message)}>Hide for me</button>
+            {!message.is_deleted && counts.length > 0 && <div className="message-reactions">{counts.map(item => <button key={item.reaction} type="button" aria-pressed={item.selected} onClick={() => void react(message, item.reaction)}>{item.reaction} {item.count}</button>)}</div>}
+            {!message.is_deleted && selected === message.id && <div className="message-tools">
+              {reactionChoices.map(reaction => <button key={reaction} aria-label={`React ${reaction}`} onClick={() => { void react(message, reaction); setSelected(null); }}>{reaction}</button>)}
+              <button type="button" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(message); setSelected(null); }}><FiCornerUpLeft /></button>
+              {own && <><button type="button" title="Edit" aria-label="Edit" onClick={() => { setEditing(message.id); setEditDraft(message.body); setSelected(null); }}><FiEdit2 /></button><button type="button" title="Delete" aria-label="Delete" onClick={() => { void remove(message); setSelected(null); }}><FiTrash2 /></button></>}
+              <button type="button" title="Hide for me" aria-label="Hide for me" onClick={() => { void hide(message); setSelected(null); }}><FiEyeOff /></button>
+              <button aria-label="Close message actions" onClick={() => setSelected(null)}><FiMoreHorizontal /></button>
             </div>}
           </div>
         </div>;
@@ -184,8 +216,8 @@ export function ChatThread({ conversation }: { conversation: string }) {
     <form className="chat-compose" onSubmit={send}>
       <button type="button" aria-label="Insert greeting" onClick={() => setDraft(old => old ? `${old} 👋` : "👋")}>＋</button>
       <input aria-label="Write a message" placeholder="Write a message…" maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} />
-      <label className="chat-attach-button" title="Attach a file">📎<input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg,application/pdf,text/plain,.doc,.docx,.ppt,.pptx,.xls,.xlsx" aria-label="Attach a file" onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
-      <button className="community-primary" type="submit" disabled={busy || (!draft.trim() && !file)}>{busy ? "Sending…" : "Send"}</button>
+      <label className="chat-attach-button" title="Attach a file"><FiPaperclip /><input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg,application/pdf,text/plain,.doc,.docx,.ppt,.pptx,.xls,.xlsx" aria-label="Attach a file" onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
+      <button className="community-primary" type="submit" aria-label={busy ? "Sending" : "Send message"} disabled={busy || (!draft.trim() && !file)}><FiSend /></button>
     </form>
     {file && <div className="chat-file-selection">{file.name}<button type="button" onClick={() => setFile(null)}>Remove</button></div>}
   </>;

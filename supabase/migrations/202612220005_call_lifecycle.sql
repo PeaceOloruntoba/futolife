@@ -293,3 +293,5 @@ end $$;
 revoke all on function public.refresh_study_call_lifecycle(uuid) from public,anon,authenticated;
 revoke all on function public.get_call_session(uuid),public.get_incoming_study_call(),public.list_study_call_friends(uuid),public.invite_study_call_friend(uuid,uuid),public.get_study_call_signals_after(uuid,timestamptz,uuid),public.fail_study_call(uuid) from public,anon;
 grant execute on function public.get_call_session(uuid),public.get_incoming_study_call(),public.list_study_call_friends(uuid),public.invite_study_call_friend(uuid,uuid),public.get_study_call_signals_after(uuid,timestamptz,uuid),public.fail_study_call(uuid) to authenticated;
+
+notify pgrst, 'reload schema';

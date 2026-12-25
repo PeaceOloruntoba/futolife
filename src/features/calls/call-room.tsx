@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiMic, FiMicOff, FiPhoneCall, FiPhoneOff, FiRefreshCw, FiStopCircle, FiUserPlus, FiVideo, FiVideoOff, FiVolume2, FiX } from "react-icons/fi";
 import { createClient } from "@/lib/supabase/client";
-import { Avatar, CampusBrand } from "@/features/community/ui";
+import { CampusBrand } from "@/features/community/ui";
+import { ProfileAvatar } from "@/features/chats/profile-avatar";
 import { useCommunityUser } from "@/features/chats/use-community-user";
 import { dispatchNotificationPush } from "@/lib/notifications/dispatch-client";
 import { CallIconButton } from "./call-controls";
@@ -33,9 +34,9 @@ function VideoTile({ person, stream, self, cameraOff = false }: {
     if (stream) void video.play().catch(() => { if (!self) setSoundBlocked(true); });
   }, [stream, cameraOff, self]);
   const video = Boolean(stream?.getVideoTracks().length) && !cameraOff;
-  return <article className="call-tile">
+  return <article className={`call-tile ${self ? "call-tile-self" : ""}`}>
     <video ref={element} autoPlay playsInline muted={self} className={video ? "" : "call-audio-sink"} />
-    {!video && <div className="call-avatar"><Avatar name={person.name} avatarUrl={person.avatar_url} size={88} /></div>}
+    {!video && <div className="call-avatar"><ProfileAvatar name={person.name} url={person.avatar_url} size={88} /></div>}
     {soundBlocked && <button className="call-unmute-sound" aria-label="Enable sound" title="Enable sound" onClick={() => {
       void element.current?.play().then(() => setSoundBlocked(false)).catch(() => undefined);
     }}><FiVolume2 /></button>}
@@ -323,11 +324,11 @@ export function CallRoom({ callId }: { callId: string }) {
       </header>
       {call && <div className="call-stage-body">
         {stream && user ? <div className="call-participants">
-          <VideoTile person={{ id: user.id, name: "You", avatar_url: null }} stream={stream} self cameraOff={!videoOn} />
+          <VideoTile person={{ id: user.id, name: "You", avatar_url: user.user_metadata?.avatar_url || null }} stream={stream} self cameraOff={!videoOn} />
           {call.participants.filter(p => p.id !== user.id).map(person =>
             <VideoTile key={person.id} person={person} stream={remote[person.id]} />)}
         </div> : <div className="call-waiting">
-          {incoming && call.caller ? <Avatar name={call.caller.name} avatarUrl={call.caller.avatar_url} size={88} /> :
+          {incoming && call.caller ? <ProfileAvatar name={call.caller.name} url={call.caller.avatar_url} size={88} /> :
             <div className="call-waiting-icon">{call.media_kind === "video" ? <FiVideo /> : <FiPhoneCall />}</div>}
           {incoming && call.caller && <strong>{call.caller.name}</strong>}
           <p>{ended ? status : incoming ? "Answer to join the call" : "Waiting for the call to connect"}</p>
@@ -357,7 +358,7 @@ export function CallRoom({ callId }: { callId: string }) {
         <header><h2>Add a friend</h2><CallIconButton icon={FiX} label="Close friend picker" onClick={() => setPicker(false)} /></header>
         {friendsLoading ? <p role="status">Loading friends…</p> : !friends.length ? <p>No available friends to invite.</p> :
           friends.map(person => <div className="call-friend" key={person.id}>
-            <Avatar name={person.name} avatarUrl={person.avatar_url} size={40} /><strong>{person.name}</strong>
+            <ProfileAvatar name={person.name} url={person.avatar_url} size={40} /><strong>{person.name}</strong>
             <CallIconButton icon={FiUserPlus} label={`Invite ${person.name}`} disabled={Boolean(inviting)} onClick={() => void invite(person.id)} />
           </div>)}
         {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="call-error">{error}</p>}
