@@ -1,5 +1,11 @@
 # FUTO Life
 
+## Notification delivery
+
+Apply the notification delivery queue migration after the call lifecycle migration. Set the existing VAPID and Supabase server variables and set `NOTIFICATION_WORKER_SECRET` to a random server secret. Schedule an HTTP POST to `/api/notifications/worker` every minute with `Authorization: Bearer <NOTIFICATION_WORKER_SECRET>`. The worker retries queued push deliveries. The scheduler must be configured in your hosting environment.
+
+Users can install FUTO Life from the browser install menu or the install button in Notifications. Web push requires browser permission and HTTPS. On iOS, users must add the app to the Home Screen and enable notifications there.
+
 Next.js App Router implementation for the FUTO Life redesign. Supabase Auth is connected for email and Google sign-in, account recovery, onboarding, and profile setup. Several product areas still use local preview data and are not ready for production writes.
 
 ## Access rules
