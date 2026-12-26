@@ -1,58 +1,41 @@
 # FUTO Life
 
-Mobile-first virtual FUTO campus. Next.js provides a public landing page, a campus explorer at `/explore`, a full community page at `/community`, and protected admin tools. The explorer wraps the supplied Three.js proof of concept; Supabase provides Postgres, authentication, storage and realtime messages.
+## Notification delivery
 
-## Local setup
+Apply the notification delivery queue migration after the call lifecycle migration. Set the existing VAPID and Supabase server variables and set `NOTIFICATION_WORKER_SECRET` to a random server secret. Schedule an HTTP POST to `/api/notifications/worker` every minute with `Authorization: Bearer <NOTIFICATION_WORKER_SECRET>`. The worker retries queued push deliveries. The scheduler must be configured in your hosting environment.
 
-1. Install Node.js 20.9 or newer.
-2. Install dependencies with `npm install`.
-3. Put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` (or `.env`).
-4. Initialize and link the Supabase CLI if this checkout has not already been linked:
+Users can install FUTO Life from the browser install menu or the install button in Notifications. Web push requires browser permission and HTTPS. On iOS, users must add the app to the Home Screen and enable notifications there.
 
-   ```powershell
-   npx supabase@latest init
-   npx supabase@latest login
-   npx supabase@latest link --project-ref <project-ref>
-   ```
+Next.js App Router implementation for the FUTO Life redesign. Supabase Auth is connected for email and Google sign-in, account recovery, onboarding, and profile setup. Several product areas still use local preview data and are not ready for production writes.
 
-   The project ref is in the Supabase dashboard URL. Linking may ask for the database password; it is separate from the public key in the app environment.
+## Access rules
 
-5. Preview and apply migrations to the linked remote project:
+- Public: landing, legal pages, articles, opportunities and opportunity details, campus exploration, and the map (`/map` and `/maps`). Guests can explore and browse the campus directory.
+- Account required: Hub, Chats, Me, Activities, Leaderboard, editorial submissions, and administrative tools. Admin routes also require at least one recognized `user_roles` entry; server-side access checks run in the layout.
+- Applying: opportunity details are public. A signed-in session is required before opening the provider application link. Signed-in visits are recorded in `opportunity_apply_clicks`.
+- Guests who choose an account-only item in app navigation get a signup/sign-in modal and can return to the intended route after authentication.
 
-   ```powershell
-   npx supabase@latest db push --dry-run --linked
-   npx supabase@latest db push --linked
-   ```
+## Routes
 
-   The migrations in `supabase/migrations/` create profiles, the campus-location inventory, friend requests, posts and comments, direct/group conversations, avatar storage policies, the campus admin role, and their row-level security rules. `--linked` makes the target explicit.
+- `/` landing page with a first-visit splash overlay
+- `/auth/login`, `/auth/signup`, `/auth/verify`, `/auth/forgot-password`
+- `/onboarding`
+- App navigation: `/explore`, `/map`, `/hub`, `/chats`, `/me`
+- Map directory and place details; Hub squads, schedules, study sessions, and focus rooms; chats, gist, direct/group conversations, friends and friend requests; profile and preference sections under `/me`
+- `/admin/[section]`, `/opportunities`, `/articles`, `/privacy`, and `/terms`
 
-6. Start the app with `npm run dev` and open `http://localhost:3000`.
+Route screens use short page files and shared components in `src/components`. App Router pages stay server-rendered by default; client code is limited to the splash overlay and later interactive features.
 
-## First release scope
+## Local development
 
-- Public landing page with a responsive footer and Privacy/Terms pages.
-- 3D campus prototype at `/campus/index.html`, embedded at `/explore`, with a labeled collapsible menu and responsive mobile drawer.
-- Keyboard: W/A/S/D move, arrow keys look, Shift sprints. Touch: swipe on the scene to look, use the movement stick near the bottom-left, and hold RUN near the bottom-right to sprint.
-- To open the dev server on a phone on the same Wi-Fi, run `npm run dev -- --hostname 0.0.0.0`, find the computer's IPv4 address with `ipconfig`, then visit `http://<computer-ip>:3000` on the phone.
-- Schematic map plots saved local positions and lists locations without positions; it does not draw roads or claim geographic accuracy.
-- Searchable location directory served from Supabase Postgres, seeded from the supplied inventory; the bundled JSON is the no-credentials fallback.
-- Email/password sign-in with confirmation, profile setup after confirmation, confirmation resend, profile editing, and sign-out.
-- Community routes are independent: `/community/feed`, `/community/friends`, `/community/messages`, `/community/profile`, and `/community/messages/<conversation-id>`. The chat route opens full screen with a back action and profile links.
-- Student discovery, friend requests and approval, friend lists, profile photos, a friends-only feed with friend tags, reactions and comments, direct messages and friend-only group chats. Chat includes unread counts, per-message read receipts, private images (10 MB max), videos/documents (25 MB max), voice notes and emoji.
-- Admin dashboard at `/admin` for managing place details, WGS84 and 3D coordinates, evidence, verification status, photos and GeoJSON imports. It also supports suspending/restoring users, reviewing post reports, and deleting a post after five distinct reports. Imported coordinates remain provisional; reviewed locations need evidence before they can be marked verified.
-- Student referral codes and links with a persistent, multi-level referral chain. Referral tracking currently has no rewards.
-- Friend tagging by typing `@` in a post composer; `#hashtags` are indexed in Postgres for future feed discovery.
-- Guest campus exploration remains available.
-- Explore includes a starter **Missions & rewards** panel for server-claimed daily login and trivia rewards, a non-cash coin store, an inventory, and a ticketed bike prototype. The local challenge/economy migration must be reviewed and applied to Supabase before these controls can load live state. Discovery rewards stay locked while campus arrival data remains provisional.
+Use Node.js 20.9 or newer. Install with `npm ci`, then run `npm run dev`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set `SUPABASE_SERVICE_ROLE_KEY` on the server to preserve referral relationships at signup; never expose it as a public variable. Configure the Supabase Auth site URL and allowed redirects to include the app origin and `/auth/callback`; enable Google OAuth if that option should be available. Email confirmation and password recovery use the callback route. The callback preserves a safe in-app `next` path.
 
-Multiplayer presence, events and missions are later releases. Social tools require a confirmed account and a completed profile. A direct chat is accessible only while both participants are accepted friends; group members are selected from the creator's accepted friends. Posts are visible to their authors and accepted friends. Users can report posts with a reason; administrators may delete a post once five distinct users have reported it. Configure Supabase Realtime for the `messages` table for immediate incoming chat updates; messages remain available from Postgres if realtime is temporarily disconnected. Many positions in the supplied inventory are null or explicitly provisional. Directory items carry an unverified label until the project has trustworthy evidence. Admin GeoJSON imports save place records but never mark features verified automatically. A current, georeferenced campus source is still required for a real navigable map.
+Study Together, calls, and notification delivery use the migrations in `supabase/migrations/`. Compare them with the target Supabase migration history before applying. Generate web-push keys with `node scripts/generate-vapid.mjs`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and a real `VAPID_SUBJECT` on the server. Web push requires HTTPS outside localhost. Calls use browser peer connections; configure `TURN_SERVER_URLS` and `TURN_SHARED_SECRET` for a coturn server using TURN REST credentials. Group calls are limited to six participants while using peer-to-peer mesh.
 
-## Supabase configuration
+### Cloudflare Realtime TURN
 
-Do not commit `.env.local`, service-role keys, or credentials. The browser receives only the project's public publishable key (legacy anon keys are also accepted). Profile reads and writes are protected by row-level security and tied to the signed-in user's auth ID. `campus_locations` is publicly readable; only reviewed, evidence-backed records should be treated as verified.
+Create a TURN key in Cloudflare Realtime and set `CLOUDFLARE_TURN_KEY_ID` to its ID and `CLOUDFLARE_TURN_KEY_SECRET` to its secret in the server environment. The call endpoint generates short-lived browser credentials on demand. These settings take precedence over coturn settings. Restart or redeploy after changing environment variables. Cloudflare publishes its current pricing in the [TURN FAQ](https://developers.cloudflare.com/realtime/turn/faq/).
 
-Account creation accepts any email address and requests email confirmation. In Supabase Auth settings, enable email confirmations, set the Site URL to `http://localhost:3000`, and allow `http://localhost:3000/auth/callback` as a redirect URL for local development. Set the production Site URL and callback URL before launch. Email verification confirms mailbox access; it does not independently verify FUTO enrollment.
+Web push also requires `SUPABASE_SERVICE_ROLE_KEY` on the server and browser permission in notification settings. In-app notifications are stored in the database. Push dispatch currently starts from the initiating browser, so delivery can be missed if that request fails. A server-side delivery queue and retry worker remain to be deployed for guaranteed retry behavior. Verify calls and push on the deployed HTTPS origin with two accounts before rollout.
 
-The confirmed account for `admin@futolife.com` receives the admin role automatically from the admin migration. Create that account through the normal sign-up flow, verify its mailbox, and choose a private, unique password in Supabase Auth. The app does not contain a default admin password. Admin role checks and campus write permissions are enforced by Supabase row-level security, not just by hiding the dashboard link.
-
-Before accepting student sign-ups, configure custom SMTP in Supabase Auth. Supabase's default mail service is restricted to project-team email addresses and low-volume testing; it is not suitable for a campus launch. See the [Supabase custom SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
+Profile setup and settings write to the existing `profiles` and `profile_details` tables; cross-device UI preferences use Auth user metadata because the schema has no preferences table. Community and editorial flows use the existing tables. Auth-gated layouts use `auth.getUser()` on the server; `proxy.ts` refreshes the Supabase session. Database RLS remains necessary for every table operation. Review deployment redirects, role policies, publishing policies, and apply-click policies in a staging Supabase project before production rollout. Game and several other admin/product screens still contain local preview behavior.

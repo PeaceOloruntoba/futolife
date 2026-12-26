@@ -1,15 +1,24 @@
+import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  if (!supabase) return Response.json({ error: "Service unavailable." }, { status: 503 });
+  let supabase: SupabaseClient;
+  try { supabase = await createClient(); } catch { return NextResponse.json({ error: "Service unavailable." }, { status: 503 }); }
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Sign in to continue." }, { status: 401 });
-  const body = await request.json().catch(() => null) as { slug?: unknown } | null;
-  if (typeof body?.slug !== "string" || body.slug.length > 180) return Response.json({ error: "Invalid opportunity." }, { status: 400 });
-  const { data: opportunity } = await supabase.from("opportunities").select("id").eq("slug", body.slug).eq("status", "published").maybeSingle();
-  if (!opportunity) return Response.json({ error: "Opportunity is unavailable." }, { status: 404 });
-  const { error } = await supabase.from("opportunity_apply_clicks").insert({ profile_id: user.id, opportunity_id: opportunity.id });
-  if (error) return Response.json({ error: "Could not record this click." }, { status: 500 });
-  return Response.json({ ok: true });
+  if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  let slug: unknown;
+  try { ({ slug } = await request.json()); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  if (typeof slug !== "string" || slug.length > 180) return NextResponse.json({ error: "Invalid opportunity." }, { status: 400 });
+  const { data: opportunity, error: lookupError } = await supabase.from("opportunities")
+    .select("id,title,slug,status").eq("slug", slug).eq("status", "published").maybeSingle();
+  if (lookupError || !opportunity) return NextResponse.json({ error: "Opportunity is unavailable." }, { status: 404 });
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  if (profileError || !profile) return NextResponse.json({ error: "Profile setup required." }, { status: 403 });
+  const { error } = await supabase.from("opportunity_apply_clicks").insert({
+    profile_id: user.id, profile_display_name: profile.display_name,
+    opportunity_id: opportunity.id, opportunity_title: opportunity.title, opportunity_slug: opportunity.slug,
+  });
+  if (error) return NextResponse.json({ error: "Could not record your application visit." }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }
